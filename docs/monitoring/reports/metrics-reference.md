@@ -10,6 +10,18 @@ This page provides detailed definitions of every metric used in Stratora reports
 
 ---
 
+:::info Hourly snapshots
+Every report metric on this page comes from site and node health snapshots taken **once an hour**. Each snapshot stands for the hour after it. This sets the resolution of every figure:
+
+- an outage shorter than an hour that starts and ends between two snapshots does not appear in a report;
+- a short outage that a snapshot does catch can count as up to an hour of downtime;
+- incident durations and MTTR are measured in whole hours.
+
+Site availability history (the source of Uptime, Healthy Time and incidents) is kept for 365 days, whatever the [Data Retention](../../administration/data-retention.md) setting.
+:::
+
+---
+
 ## Health Score
 
 **Definition:** The average percentage of non-maintenance nodes in a healthy state, calculated from hourly snapshots across the reporting period.
@@ -30,13 +42,15 @@ Nodes in maintenance are **excluded from the denominator**, not counted as unhea
 
 ## Uptime
 
-**Definition:** The percentage of time a site was operational — meaning it was not fully offline (at least one non-maintenance node was reachable).
+**Definition:** The percentage of time a site was operational — meaning it was not fully offline (at least one non-maintenance node was reachable). Measured from the hourly snapshots.
 
 **Calculation:**
 
 ```
 Uptime % = (1 − total offline duration / reporting period duration) × 100
 ```
+
+The offline duration is the number of hourly snapshots that found the site offline, one hour each.
 
 A site is considered **offline** when all non-maintenance nodes are simultaneously unreachable. If even one node remains reachable, the site is still counted as "up" (though it may be degraded).
 
@@ -46,7 +60,7 @@ A site is considered **offline** when all non-maintenance nodes are simultaneous
 
 ## Healthy Time
 
-**Definition:** The percentage of time **all** non-maintenance nodes at a site were simultaneously in a healthy status.
+**Definition:** The percentage of time **all** non-maintenance nodes at a site were simultaneously in a healthy status. Measured from the hourly snapshots.
 
 **Calculation:**
 
@@ -146,7 +160,7 @@ Schedule [maintenance windows](../../alerting/maintenance.md) before performing 
 | Metric | Scope | Unit | Calculation Basis |
 |--------|-------|------|-------------------|
 | Health Score | Site or Global | Percentage | Hourly snapshots, time-weighted average |
-| Uptime | Site | Percentage | Continuous monitoring, offline = all nodes unreachable |
-| Healthy Time | Site | Percentage | Continuous monitoring, healthy = all nodes healthy |
+| Uptime | Site | Percentage | Hourly snapshots, offline = all nodes unreachable |
+| Healthy Time | Site | Percentage | Hourly snapshots, healthy = all nodes healthy |
 | Incidents | Site or Node | Count | Offline transitions with 2-hour flap debounce |
-| MTTR | Site or Node | Duration | Resolved incidents only |
+| MTTR | Site or Node | Duration | Resolved incidents only, one-hour resolution |
