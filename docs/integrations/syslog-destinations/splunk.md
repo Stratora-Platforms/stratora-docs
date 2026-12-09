@@ -137,6 +137,6 @@ Build searches and alerts on `stratora_type` (e.g. `stratora_type=enrollment.fai
 
 ## Operational notes
 
-- **Per-destination isolation:** if your Splunk Forwarder goes down, Stratora's other destinations (if any) continue shipping. Splunk's counter accumulates `events_dropped_total` until the Forwarder recovers.
+- **Per-destination isolation:** if your Splunk Forwarder goes down, Stratora's other destinations (if any) continue shipping. Events for Splunk wait in its backlog (see the **Lag** column) and are sent when the Forwarder recovers; only events still unsent after 7 days are dropped and counted in `events_dropped_total`.
 - **Restart drain:** Stratora drains in-flight events to Splunk on backend restart.
 - **Test isolation:** Test Connection events are tagged as `syslog_destination_test` and bypass the `audit_logs` table — they appear at the Splunk Forwarder but are not part of Stratora's persistent audit history.
