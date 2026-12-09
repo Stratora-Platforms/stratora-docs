@@ -90,7 +90,7 @@ Any JSON answer from `/health` shows the host can reach the Stratora Server over
 |---|---|---|
 | `healthy` | 200 | Every check is `ok`. |
 | `degraded` | 200 | The server is answering, but a check reports `warn` (for example, alert evaluation is late or VictoriaMetrics refused evaluator queries). The check's `detail` gives the reason. |
-| `unhealthy` | 503 | PostgreSQL or VictoriaMetrics cannot be reached. |
+| `unhealthy` | 503 | PostgreSQL or VictoriaMetrics cannot be reached, or VictoriaMetrics reports an error. |
 
 If you point an external monitor at `/health`, have it read `status` as well as the HTTP code, because `degraded` returns 200.
 
