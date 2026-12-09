@@ -92,12 +92,14 @@ Plain-text secrets are never written to disk or stored in the database.
 
 ### Key Management
 
-The encryption key is stored outside the database:
+The encryption key is stored outside the database. The Stratora backend reads it only from environment variables:
 
-- **Environment variable** (recommended for containers): `STRATORA_CREDENTIAL_KEY_1`
-- **Key file** (recommended for traditional deployments): a file containing the 256-bit key
+- `STRATORA_CREDENTIAL_KEY_1` to `STRATORA_CREDENTIAL_KEY_10`: one variable per key version
+- `STRATORA_CREDENTIAL_KEY_CURRENT` (optional): the key version used to encrypt new and re-encrypted credentials; without it, the highest configured version is used
 
-The key is a 64-character hex string representing 32 bytes (256 bits). Generate one with:
+On a standard installation, the installer generates key version 1 and sets it in the backend service's environment. There is no key-file option.
+
+Each key is a 64-character hex string representing 32 bytes (256 bits). Generate one with:
 
 ```bash
 openssl rand -hex 32
@@ -112,7 +114,7 @@ Stratora supports **zero-downtime key rotation** with multiple key versions acti
 ### Rotation Process
 
 1. **Generate** a new key: `openssl rand -hex 32`
-2. **Add** the new key as version 2 alongside the existing version 1
+2. **Add** the new key as version 2 (`STRATORA_CREDENTIAL_KEY_2`) in the same environment as version 1, the backend service's environment. On a standard installation, contact Stratora support before this step to confirm where to set it
 3. **Restart** the Stratora backend
 4. **Re-encrypt** all credentials with the new key via the admin API — this is an atomic per-credential operation that decrypts with the old key and re-encrypts with the new one
 5. **Verify** all credentials are on the new key version
