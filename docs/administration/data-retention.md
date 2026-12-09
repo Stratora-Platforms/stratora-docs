@@ -9,7 +9,7 @@ title: Data Retention
 
 Stratora stores time-series metric data in [VictoriaMetrics](https://victoriametrics.com/). The **data retention** settings control how long this data is kept — balancing storage costs, query performance, and compliance requirements.
 
-The same retention period also applies to other history Stratora keeps. Each day, entries older than it are deleted from:
+The same retention period also applies to other history Stratora keeps. Entries older than it are deleted, within a day, from:
 
 - the [audit log](./audit-logs.md);
 - alert event history (the record of each alert firing, being acknowledged, muted and resolving);
@@ -70,7 +70,7 @@ Where no running Stratora service depends on VictoriaMetrics, the page restarts 
 
 ### Other history follows this value
 
-The value on this page also sets how long the [audit log](./audit-logs.md#retention), alert event history and health snapshot history are kept. Entries older than it are deleted at the next daily cleanup. Site availability history is kept for 365 days, whatever the value.
+The value on this page also sets how long the [audit log](./audit-logs.md#retention), alert event history and health snapshot history are kept. Entries older than it are deleted within a day: the audit log and alert event history at the next daily cleanup, health snapshot history sooner (overall health snapshots hourly, node health snapshots every 5 minutes). Site availability history is kept for 365 days, whatever the value.
 
 - If a save would delete audit entries that the audit log keeps today (because the new value is shorter), the page warns which entries go before you save.
 - On a server upgraded to 2.5.3 from an earlier version, the audit log keeps at least 90 days until you next save this page, and the page says so. Earlier versions always kept 90 days of audit log.
