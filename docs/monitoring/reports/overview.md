@@ -12,7 +12,7 @@ Reports are ideal for:
 
 1. **Client-facing summaries** — deliver monthly or quarterly health reports to customers showing uptime and reliability metrics
 2. **Internal reviews** — give management a high-level view of infrastructure performance across sites
-3. **Compliance evidence** — produce records of uptime, incidents, and mean-time-to-recover (MTTR), measured from hourly health snapshots (see [how metrics are calculated](./metrics-reference.md))
+3. **Compliance evidence** — produce records of uptime (from hourly site health snapshots), incidents, and mean-time-to-recover (MTTR) (see [how metrics are calculated](./metrics-reference.md))
 
 ---
 

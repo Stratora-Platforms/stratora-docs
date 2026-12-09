@@ -11,11 +11,13 @@ This page provides detailed definitions of every metric used in Stratora reports
 ---
 
 :::info Hourly snapshots
-Every report metric on this page comes from site and node health snapshots taken **once an hour**. Each snapshot stands for the hour after it. This sets the resolution of every figure:
+Site metrics come from site health snapshots taken **once an hour**: Health Score, Uptime, Healthy Time, incidents and MTTR in the **Site Health** report, and site uptime in the **Availability / SLA** report. Each snapshot stands for the hour after it, so for these figures:
 
-- an outage shorter than an hour that starts and ends between two snapshots does not appear in a report;
+- an outage shorter than an hour that starts and ends between two snapshots does not appear;
 - a short outage that a snapshot does catch can count as up to an hour of downtime;
 - incident durations and MTTR are measured in whole hours.
+
+In the **Availability / SLA** report, incident counts and MTTR come from resolved critical alerts (from when each alert fired to when it resolved), measured in minutes, not from snapshots.
 
 Site availability history (the source of Uptime, Healthy Time and incidents) is kept for 365 days, whatever the [Data Retention](../../administration/data-retention.md) setting.
 :::
@@ -163,4 +165,4 @@ Schedule [maintenance windows](../../alerting/maintenance.md) before performing 
 | Uptime | Site | Percentage | Hourly snapshots, offline = all nodes unreachable |
 | Healthy Time | Site | Percentage | Hourly snapshots, healthy = all nodes healthy |
 | Incidents | Site or Node | Count | Offline transitions with 2-hour flap debounce |
-| MTTR | Site or Node | Duration | Resolved incidents only, one-hour resolution |
+| MTTR | Site or Node | Duration | Resolved incidents only. Site Health report: hourly snapshots (one-hour resolution). Availability / SLA report: resolved critical alerts (minute resolution) |
