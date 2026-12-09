@@ -7,7 +7,9 @@ title: Audit Logs
 
 ![Audit Logs — timestamp, user, action, resource, IP, and user-agent for every significant action](/img/administration/audit-logs.png)
 
-The **audit log** records every significant action in Stratora — who did what, when, and from where. It provides a tamper-evident trail for security reviews, compliance audits, and operational troubleshooting.
+The **audit log** records every significant action in Stratora — who did what, when, and from where. It provides a trail for security reviews, compliance audits, and operational troubleshooting.
+
+The audit log is append-only: Stratora does not change or delete entries, except the daily [retention](#retention) cleanup that removes entries older than the retention period. For an independent copy kept outside Stratora, forward audit events to your SIEM with [Syslog Destinations](../integrations/syslog-destinations/index.md).
 
 ---
 
