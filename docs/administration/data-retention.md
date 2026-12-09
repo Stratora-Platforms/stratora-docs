@@ -9,7 +9,15 @@ title: Data Retention
 
 Stratora stores time-series metric data in [VictoriaMetrics](https://victoriametrics.com/). The **data retention** settings control how long this data is kept — balancing storage costs, query performance, and compliance requirements.
 
-The same retention period also applies to the [audit log](./audit-logs.md): audit entries older than it are deleted once a day.
+The same retention period also applies to other history Stratora keeps. Each day, entries older than it are deleted from:
+
+- the [audit log](./audit-logs.md);
+- alert event history (the record of each alert firing, being acknowledged, muted and resolving);
+- health snapshot history (the recorded node and overall health history, for example the history on Home).
+
+Shortening the retention period removes older entries from all of these, as well as older metrics.
+
+Site availability history, the source of uptime figures in [reports](../monitoring/reports/metrics-reference.md), is not governed by this value. It is kept for **365 days** whatever the retention period, so a longer preset does not keep a longer uptime history.
 
 ---
 
@@ -60,9 +68,9 @@ Where no running Stratora service depends on VictoriaMetrics, the page restarts 
 
 **Current Status** shows the retention VictoriaMetrics is configured with when it differs from the saved policy, for example on a server upgraded from an earlier version whose page was never saved.
 
-### The audit log follows this value
+### Other history follows this value
 
-The value on this page also sets how long the [audit log](./audit-logs.md#retention) is kept. Audit entries older than it are deleted at the next daily cleanup.
+The value on this page also sets how long the [audit log](./audit-logs.md#retention), alert event history and health snapshot history are kept. Entries older than it are deleted at the next daily cleanup. Site availability history is kept for 365 days, whatever the value.
 
 - If a save would delete audit entries that the audit log keeps today (because the new value is shorter), the page warns which entries go before you save.
 - On a server upgraded to 2.5.3 from an earlier version, the audit log keeps at least 90 days until you next save this page, and the page says so. Earlier versions always kept 90 days of audit log.
