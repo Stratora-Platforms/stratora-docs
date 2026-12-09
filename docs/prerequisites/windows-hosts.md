@@ -53,16 +53,6 @@ For fleet-wide enablement via Group Policy: `Computer Configuration → Policies
 
 Without this rule, the agent will enroll and push metrics correctly, but the host will appear unreachable on the Nodes list — the Response column stays empty and reachability-based alerts may fire.
 
-## WMI prerequisites (only if monitoring Windows hosts via WMI from a Collector)
-
-If you're monitoring a Windows host from a Collector via WMI (rather than via the agent), you'll also need:
-
-- A local administrator account or a WMI-permitted account
-- The DCOM and WMI services running on the host
-- TCP 135 plus the dynamic RPC port range reachable from the Collector, or the Windows Firewall WMI-In rule enabled
-
-For most fleets, the agent path is simpler than WMI and is the recommended choice.
-
 ## Where to go next
 
 - Agent installation: [Install the Windows Agent](/docs/installation/windows-agent)

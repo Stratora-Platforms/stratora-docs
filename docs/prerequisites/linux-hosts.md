@@ -50,16 +50,6 @@ Without ICMP reachability, the agent will enroll and push metrics correctly, but
 - **SELinux**: no custom SELinux policy is required for the default install layout (`/opt/stratora/`, `/etc/stratora/`, `/var/lib/stratora/`, `/var/log/stratora/`). The agent's program gets the standard `bin_t` type. In testing on Rocky Linux 8 in enforcing mode, installing and uninstalling the agent produced no AVC denials.
 - **AppArmor**: no profile is shipped with the agent, and no profile is required.
 
-## SSH prerequisites (only if monitoring Linux hosts via SSH from a Collector)
-
-If you're monitoring a Linux host from a Collector via SSH (rather than via the agent), you'll also need:
-
-- A user account with read access to the metrics you want collected
-- SSH key or password authentication
-- TCP 22 open to the Collector
-
-For most fleets, the agent path is simpler than SSH polling and is the recommended choice.
-
 ## Where to go next
 
 - Agent installation: [Install the Linux Agent](/docs/installation/linux-agent)

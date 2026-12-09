@@ -48,7 +48,7 @@ graph TB
         FW["Firewalls\n(SNMP)"]
         NAS["NAS / Storage\n(SNMP)"]
         VMW["VMware vCenter\n(vSphere API)"]
-        WS["Windows Servers\n(Agent + WMI)"]
+        WS["Windows Servers\n(Stratora Agent)"]
     end
 
     Browser -->|"HTTPS :443"| NGINX
@@ -199,7 +199,7 @@ sequenceDiagram
 | `StratoraCollector` | collector.exe | Manages collector Telegraf lifecycle | Server + remote collectors |
 | `stratora-collector-telegraf` | telegraf.exe | SNMP/ICMP/vSphere polling | Server + remote collectors |
 | `StratoraAgent` | stratora-agent.exe | Manages agent Telegraf lifecycle | All monitored Windows servers |
-| `stratora-agent-telegraf` | telegraf.exe | Local system metrics (WMI) | All monitored Windows servers |
+| `stratora-agent-telegraf` | telegraf.exe | Local system metrics (performance counters) | All monitored Windows servers |
 
 ---
 
@@ -271,7 +271,7 @@ All metrics flow through the **authenticated backend ingest proxy**. VictoriaMet
 | `collector_configs` | Cached generated Telegraf configs per collector (hash-based) |
 | `alerts` | Active and historical alerts with state tracking |
 | `alert_definitions` | Built-in and custom alert rules with PromQL conditions |
-| `credentials` | SNMP communities, WMI credentials (AES-256-GCM encrypted) |
+| `credentials` | Monitoring credentials such as SNMP communities and API passwords (AES-256-GCM encrypted) |
 | `device_templates` | Telegraf config templates per device type |
 | `device_template_fingerprints` | sysObjectID patterns for auto-detection during discovery |
 | `discovery_jobs` | Discovery scan jobs (target CIDR, status, results count) |

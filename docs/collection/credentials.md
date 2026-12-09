@@ -23,8 +23,8 @@ Looking for guidance on configuring SNMP on the device side — which version to
 | **SNMPv3** | Username, security level, auth/privacy protocols and passwords, context name | Secure SNMP polling with authentication and encryption |
 | **VMware API** | Username, password | vCenter and ESXi monitoring via vSphere API. The vCenter certificate is always verified; see [vCenter and Proxmox certificates](./virtualization.md#vcenter-and-proxmox-certificates) |
 | **Proxmox VE API Token** | Token ID (`user@realm!name`), token secret; use a cluster-wide token | Proxmox VE host and cluster monitoring via the PVE API. The PVE certificate is always verified; see [vCenter and Proxmox certificates](./virtualization.md#vcenter-and-proxmox-certificates) |
-| **WMI** | Username, password, domain | Windows device monitoring via WMI |
-| **SSH** | Username, password or private key, passphrase | Linux device monitoring |
+| **WMI** | Username, password, domain | Can be saved, but not used for polling today: Windows hosts are monitored by the [Stratora Agent](./agents.md) |
+| **SSH** | Username, password or private key, passphrase | Can be saved, but not used for polling today: Linux hosts are monitored by the [Stratora Agent](./agents.md) |
 | **S3 / MinIO** | Access key, secret key, region, endpoint | S3-compatible storage monitoring |
 | **Azure Blob** | Account name, account key or SAS token or service principal | Azure storage monitoring |
 
@@ -65,8 +65,8 @@ Credentials are linked to nodes with a **purpose** that describes how the creden
 |---------|-------------|
 | primary | Default credential for the node's monitoring protocol |
 | snmp | SNMP polling |
-| wmi | Windows WMI queries |
-| ssh | Linux SSH access |
+| wmi | Not used for polling today |
+| ssh | Not used for polling today |
 | api | API-based monitoring (VMware, HTTP) |
 | backup | Fallback credential |
 
