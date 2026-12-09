@@ -56,7 +56,7 @@ Stratora generates the visualizations you need without forcing you to build them
 
 ### Incident response and on-call orchestration
 
-Alerting that ships ready to use. No empty rule engine to populate before the first alert fires.
+Alerting that ships ready to use. No empty rule engine to populate before the first alert fires: built-in alerts are enabled from the start and show on the Alerts page. Notifications start once you assign an [escalation team](/docs/alerting/escalation-teams) to each alert.
 
 - A tested library of [built-in alerts](/docs/alerting/alert-configurations) — reachability, CPU, memory, disk, interface errors, certificate expiry, agent heartbeat lost, collector offline — plus custom alert definitions when you need them. Each alert evaluates on the devices that supply its metric; see [device coverage](/docs/prerequisites/snmp-devices#what-the-built-in-alerts-cover) for which families that is
 - [Escalation teams](/docs/alerting/escalation-teams) with three schedule types: Always Active for 24/7 coverage, Time-Based for active-hours rotations, and On-Call Rotation that cycles through team members on a configured cadence
