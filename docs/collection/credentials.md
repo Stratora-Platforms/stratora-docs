@@ -97,7 +97,7 @@ The encryption key is stored outside the database. The Stratora backend reads it
 - `STRATORA_CREDENTIAL_KEY_1` to `STRATORA_CREDENTIAL_KEY_10`: one variable per key version
 - `STRATORA_CREDENTIAL_KEY_CURRENT` (optional): the key version used to encrypt new and re-encrypted credentials; without it, the highest configured version is used
 
-On a standard installation, the installer generates key version 1 and sets it in the backend service's environment. There is no key-file option.
+On a standard installation, the installer generates key version 1 and sets it in the backend service's environment. The backend has no key-file option.
 
 Each key is a 64-character hex string representing 32 bytes (256 bits). Generate one with:
 
