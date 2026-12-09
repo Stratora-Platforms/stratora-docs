@@ -25,7 +25,11 @@ Local accounts are managed in [Users](./users.md). For directory-integrated envi
 
 ![Identity Providers — LDAP / Active Directory tab with server configuration and group-to-role mapping](/img/administration/identity-providers-ldap.png)
 
-Stratora integrates with LDAP-compatible directories, including Microsoft Active Directory, for centralized authentication. Users sign in with their directory credentials — Stratora never stores their password.
+Stratora integrates with Microsoft Active Directory for centralized authentication. Users sign in with their directory credentials — Stratora never stores their password.
+
+:::info Other LDAP directories
+Group-to-role mapping, and the email, display name and phone lookup, need **Active Directory**: Stratora finds the user in the directory by the Active Directory `sAMAccountName` attribute. Other LDAP directories (for example OpenLDAP or FreeIPA) can authenticate users when the server accepts the bind, but those users are not found by the lookup, so every one of them gets the **Viewer** role and their email, display name and phone are not filled in.
+:::
 
 ### How It Works
 
