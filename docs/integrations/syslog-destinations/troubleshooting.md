@@ -28,21 +28,25 @@ When a syslog destination isn't behaving as expected, work through this page in 
 | **"x509: certificate signed by unknown authority"** | Stratora doesn't trust the chain that signed the receiver cert. | If self-signed or internal CA: paste the CA PEM into the destination's Custom CA Certificate field at wizard Step 3. |
 | **"x509: certificate relies on legacy Common Name field, use SANs instead"** | Receiver cert has only Common Name; Go 1.15+ requires SAN. | Regenerate the cert with `-addext "subjectAltName=DNS:<host>"`. |
 | **"sender init failed"** with no further detail | Connection couldn't be established at all (DNS resolve failure, dead network path, TLS handshake aborted by peer mid-flight). | Check DNS, route, and receiver process state. Try Test Connection from the wizard for a fast iteration loop. |
-| **Health pill is Healthy but no events arrive at receiver** | Events are leaving Stratora but the receiver isn't accepting/indexing them. | Check receiver-side logs. For Splunk: `splunkd.log`. For Logstash: `logstash-plain.log`. For Graylog: input metrics + `server.log`. |
-| **`events_dropped_total` keeps incrementing** | Per-destination queue saturation, or per-message send failures exhausting retry budget. | Reduce Stratora event volume, increase receiver throughput, OR add more destinations to spread load (each destination has its own queue). |
+| **Health pill is Healthy but no events arrive at receiver** | Events are leaving Stratora but the receiver isn't accepting/indexing them. Over UDP, Healthy only means Stratora sent the events; it cannot tell whether the receiver got them. | Check receiver-side logs. For Splunk: `splunkd.log`. For Logstash: `logstash-plain.log`. For Graylog: input metrics + `server.log`. |
+| **`events_dropped_total` keeps incrementing** | Usually, events stayed unsent for more than 7 days because the receiver was unreachable or failing for that long. An event that cannot be encoded is also skipped and counted. | Restore the receiver (see the rows above). Events newer than 7 days are still in the backlog and are sent once it recovers; dropped events are not re-sent. |
 | **Destination shows Unknown indefinitely** | Destination is enabled but no events have shipped yet. | Trigger an audit event by logging out and back in, or toggle any non-destructive setting. Stratora generates audit events on state-changing operations; the destination's pill transitions to Healthy after the first ship. |
 | **Destination shows Disabled in tooltip** | The Enabled toggle is off. | Toggle it back on from the list view or via the Edit modal. |
 | **"Syslog forwarding degraded" banner persists** | At least one destination is in Failing state. | Click "View destinations" in the banner to identify which destination is failing; hover its health pill for the failure detail. |
 
 ---
 
-## Sender-init vs per-message retry
+## Connection and send failures
 
-Stratora's transport layer has two distinct fault paths with different retry semantics:
+Stratora's transport layer can fail in two places, and both are retried the same way:
 
-**Sender-init dial failure** — when a connection can't be established at all (TCP dial timeout, TLS handshake rejection, DNS failure). Single attempt with ~10s timeout, then the event is dropped and the destination is marked Failing. The destination's sender goroutine remains in a recovering state and retries connection establishment on the next audit event.
+**Sender-init dial failure** — when a connection can't be established at all (TCP dial timeout, TLS handshake rejection, DNS failure).
 
-**Per-message send failure** — when a connection is established but a message write fails (TCP RST mid-write, TLS session torn down, partial frame). Exponential backoff retry: 1s → 2s → 4s → 8s → 16s → 32s → 60s capped, up to 7 attempts (~2 minutes total drain time per message), then drop.
+**Per-message send failure** — when a connection is established but a message write fails (TCP RST mid-write, TLS session torn down, partial frame).
+
+In both cases the destination is marked Failing and the same event is retried with exponential backoff: 1s → 2s → 4s → 8s → 16s → 32s, then every 60s, with no attempt limit, until it is sent. Later events for that destination wait behind it. An event still unsent 7 days after it was created is dropped and counted in `events_dropped_total`.
+
+Over UDP, a send counts as successful once it is written to the network, so a receiver that is down usually does not cause either failure; the events are lost without a Failing state.
 
 The Failing-state pill is identical for both paths; the `last_failure_message` text differs:
 - Sender-init: starts with `"sender init failed:"`
@@ -54,7 +58,7 @@ The Failing-state pill is identical for both paths; the `last_failure_message` t
 
 The Test Connection action sends a synthetic `syslog_destination_test` event through the **full encoder + transport path** end-to-end, but **bypasses the persistent `audit_logs` table**. So:
 
-- ✅ A green "Test event sent successfully" indicates Stratora can dial, handshake, and write to the receiver.
+- ✅ A green "Test event sent successfully" indicates Stratora can dial, handshake, and write to the receiver over TCP or TCP+TLS. Over UDP it only means the event was sent; check that it arrived at the receiver.
 - ✅ The receiver should show the test event in its inbound stream (Splunk search, Logstash output, Graylog input).
 - ❌ The test event will **not** appear in Stratora's audit history.
 - ❌ The destination's `events_shipped_total` and `events_dropped_total` counters are not affected.
@@ -94,7 +98,6 @@ Note: Stratora generates audit events on **state-changing operations** (writes, 
 Open a Stratora support ticket if:
 
 - Health is Failing with `last_failure_message` that doesn't match any pattern in the table above
-- Backend logs show `channel full, dropping audit log fanout publish` warnings during normal (non-burst) operation
 - A destination's counters are flat-lined despite the receiver being known-good and reachable
 
 Include in the ticket: destination configuration (redact sensitive fields), Stratora backend log excerpt, receiver-side log excerpt, and the verbatim `last_failure_message` value.

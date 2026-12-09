@@ -129,5 +129,5 @@ Route Stratora audit events into a dedicated stream with rule `application_name 
 ## Operational notes
 
 - **Graylog journal:** if Elasticsearch is slow or down, Graylog's journal buffers incoming syslog to disk; events resume processing when Elasticsearch recovers.
-- **Throttling:** the Stratora destination's per-queue cap (1,000 events) means extreme bursts may drop events before they reach Graylog. Monitor `events_dropped_total` on the destination during heavy use.
+- **Bursts and outages:** there is no event-count cap on a destination's backlog. During a burst or a Graylog outage, events wait in Stratora's backlog (see the **Lag** column) and are sent in order; only events still unsent after 7 days are dropped and counted in `events_dropped_total`. Use a **Syslog TCP** input (with TLS) rather than Syslog UDP if the Graylog copy must be complete: over UDP, events sent while Graylog is down are lost.
 - **Test isolation:** Test Connection events are tagged as `syslog_destination_test` and bypass Stratora's `audit_logs` table — they appear at Graylog but are not part of Stratora's persistent audit history.

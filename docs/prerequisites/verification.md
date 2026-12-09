@@ -65,10 +65,34 @@ For an ESXi host you're adding as a VMware Host node, also confirm SNMP (161/UDP
 From the monitored host:
 
 ```
-curl -v https://<your-stratora-fqdn>/api/v1/health
+curl -v https://<your-stratora-fqdn>/health
 ```
 
-Expected: HTTP 200 response.
+Expected: HTTP 200 with a JSON body like this:
+
+```json
+{
+  "status": "healthy",
+  "service": "stratora-backend",
+  "checks": {
+    "postgres": { "status": "ok" },
+    "victoriametrics": { "status": "ok" },
+    "evaluator": { "status": "ok", "detail": "last cycle 4s ago" },
+    "evaluator_definitions": { "status": "ok" }
+  },
+  "timestamp": "2026-12-08T14:02:11Z"
+}
+```
+
+Any JSON answer from `/health` shows the host can reach the Stratora Server over HTTPS. The top-level `status` is one of:
+
+| `status` | HTTP code | Meaning |
+|---|---|---|
+| `healthy` | 200 | Every check is `ok`. |
+| `degraded` | 200 | The server is answering, but a check reports `warn` (for example, alert evaluation is late or VictoriaMetrics refused evaluator queries). The check's `detail` gives the reason. |
+| `unhealthy` | 503 | PostgreSQL or VictoriaMetrics cannot be reached, or VictoriaMetrics reports an error. |
+
+If you point an external monitor at `/health`, have it read `status` as well as the HTTP code, because `degraded` returns 200.
 
 If it fails:
 

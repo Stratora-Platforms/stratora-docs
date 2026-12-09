@@ -32,7 +32,7 @@ Stratora is operational on day one. It unifies collection, visualization, alerti
 
 What Stratora watches and how it gets the data.
 
-- Multi-protocol coverage: SNMP (v2c and v3), ICMP, the Stratora Agent for Windows and Linux, the vSphere API for VMware vCenter and ESXi, the Proxmox VE API, and WMI or SSH for hosts polled from a [Collector](/docs/collection/collectors)
+- Multi-protocol coverage: SNMP (v2c and v3), ICMP, the Stratora Agent for Windows and Linux, the vSphere API for VMware vCenter and ESXi, and the Proxmox VE API
 - Auto-discovery: scan your network by ICMP, TCP, and SNMP; fingerprint devices by sysObjectID against the [template library](/docs/prerequisites/snmp-devices); bulk-import the results — see [Discovery](/docs/collection/discovery)
 - Built-in device templates for major switch, firewall, access-point, NAS, and virtualization vendors, plus generic templates for ping, HTTP/HTTPS endpoints, and WAN circuits. [Supported Devices](/docs/supported-devices) shows how each device is recognized and its [validation level](/docs/supported-devices#validation-levels): **Real-world validated** (tested on a real device), **Simulated** (tested against a recorded SNMP dataset, no physical device) or **Code only** (built from the vendor's MIB documentation and covered by automated tests, not checked against a real device or a recording of one)
 - **Power and environment** templates for UPSs (RFC 1628 UPS-MIB, APC Smart-UPS, Eaton UPS), rack PDUs (APC Rack PDU, Eaton ePDU, Raritan PX, ServerTech Sentry4) and environmental sensors (ENTITY-SENSOR-MIB, APC NetBotz 750/755, Vertiv Geist Watchdog), with built-in alerts for UPS on battery, low battery, low runtime and overload, PDU overload, and temperature and humidity out of range. They are **Code only**: built from the vendor and standard MIBs and tested against simulated devices built from those MIBs, not on real hardware — see [Power and environment templates](/docs/monitoring/facility-maps#power-and-environment-templates)
@@ -56,7 +56,7 @@ Stratora generates the visualizations you need without forcing you to build them
 
 ### Incident response and on-call orchestration
 
-Alerting that ships ready to use. No empty rule engine to populate before the first alert fires.
+Alerting that ships ready to use. No empty rule engine to populate before the first alert fires: built-in alerts are enabled from the start and show on the Alerts page. Notifications start once you assign an [escalation team](/docs/alerting/escalation-teams) to each alert.
 
 - A tested library of [built-in alerts](/docs/alerting/alert-configurations) — reachability, CPU, memory, disk, interface errors, certificate expiry, agent heartbeat lost, collector offline — plus custom alert definitions when you need them. Each alert evaluates on the devices that supply its metric; see [device coverage](/docs/prerequisites/snmp-devices#what-the-built-in-alerts-cover) for which families that is
 - [Escalation teams](/docs/alerting/escalation-teams) with three schedule types: Always Active for 24/7 coverage, Time-Based for active-hours rotations, and On-Call Rotation that cycles through team members on a configured cadence
