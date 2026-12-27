@@ -62,25 +62,27 @@ The Stratora installers are not code-signed. Windows shows them as coming from a
 
 **Interactively.** Run the MSI on the collector's computer. The installer asks for:
 
-- **Server URL**: your server's address, for example `https://stratora.example.com`. Use the name the server's certificate covers.
+- **Server URL**: your server's address, for example `https://stratora.halden.example`. Use the name the server's certificate covers.
 - **Enrollment Token**: the whole token.
 - **Collector Name (optional)**: the name shown in Stratora. It defaults to the computer's name.
 
 **Silently.** From a Command Prompt with **Run as administrator**:
 
 ```cmd
-msiexec /i StratoraCollector.msi /qn /l*v collector-install.log SERVER_URL="https://stratora.example.com" ENROLLMENT_TOKEN="enroll_xxxxx.sha256:xxxxx" COLLECTOR_NAME="Branch Office"
+msiexec /i StratoraCollector.msi /qn /l*v collector-install.log SERVER_URL="https://stratora.halden.example" ENROLLMENT_TOKEN="enroll_xxxxx.sha256:xxxxx" COLLECTOR_NAME="PEK-COL-01"
 ```
 
 | Property | Required | Description |
 |---|---|---|
 | `SERVER_URL` | Yes | Your Stratora server's address. |
 | `ENROLLMENT_TOKEN` | Yes | The whole enrollment token. |
-| `COLLECTOR_NAME` | No | The collector's name in Stratora, up to 128 characters. Used when the collector first enrolls; a later reinstall or upgrade keeps the name it has in Stratora. A name with a double quote (`"`), a backslash (`\`), `$`, a tab or a line break stops the install before anything changes. |
+| `COLLECTOR_NAME` | No | The collector's name in Stratora, up to 128 characters. Used when the collector first enrolls; a later reinstall or upgrade keeps the name it has in Stratora. A name with a double quote (`"`), a percent sign (`%`), a backslash (`\`), `$`, a tab or a line break stops the install before anything changes. |
 | `INSTALLFOLDER` | No | A custom install folder (see below). |
 | `COLLECTORDATADIR`, `COLLECTORTELEGRAFDIR`, `AGENTDATADIR`, `AGENTTELEGRAFDIR` | No | Put the collector's or its agent's data or Telegraf folder somewhere else, for example `COLLECTORDATADIR="D:\CollectorData\"`. |
 
-The Collector installer has no site setting. Once the collector is approved, choose it as a site's preferred collector (see [Sites](/docs/infrastructure/sites#preferred-collector)).
+Values are written to the collector's `config.json` as typed. A double quote or a percent sign in the server URL or token is refused before anything is installed. The **Deploy Collector** dialog checks the same characters and offers no command until they are fixed.
+
+The Collector installer has no site setting. Once the collector is approved, choose it as a site's collector, or make it a member of an [HA pair](/docs/collection/collector-ha-pairs) (see [Sites](/docs/infrastructure/sites)).
 
 The installer's and Deploy Collector's property names (`SERVER_URL`, `ENROLLMENT_TOKEN`) are not the same as the Windows Agent's (`SERVERURL`, `ENROLLTOKEN`).
 
@@ -96,7 +98,7 @@ A custom folder follows the same rules as the Server's (see [Folders the install
 
 A new Remote Collector **waits for an administrator's approval**. Until it is approved, it gets no configuration and no device credentials, and it sends no data. It keeps running and checks with the server about once a minute, so there is nothing to restart.
 
-1. Open **Infrastructure → Nodes**. The collector is listed under **Collectors waiting for approval**, with the node of the agent installed with it. You can also approve it from its card on **Collection → Collectors**.
+1. Open **Infrastructure → Nodes**. The collector is listed under **Collectors waiting for approval**, with the node of the agent installed with it. You can also approve it on **Collection → Collectors**, where collectors waiting for approval are listed above the map.
 2. Click **Approve** (or **Reject**). Approving the collector also approves its agent's node, so you decide the pair once.
 
 Only an administrator can approve or reject a collector. Within about a minute of the approval, the collector picks up its configuration and starts collecting.
@@ -107,7 +109,7 @@ Only an administrator can approve or reject a collector. Within about a minute o
 - On the collector's computer, in PowerShell: `Get-Service StratoraCollector, stratora-collector-telegraf, StratoraAgent, stratora-agent-telegraf`. The collector starts its Telegraf service only once it is approved and has verified the server, so a stopped `stratora-collector-telegraf` before the approval is expected.
 - The collector's log: `C:\ProgramData\Stratora\Collector\logs\collector.log`.
 
-If the server can't be reached when the collector first starts (for example a short network or DNS problem), the collector keeps trying and enrolls on its own once it can. If the server refuses the token (expired, used up, or not allowed to replace an existing collector), the log says why and the service stops; create a new token and install again with it.
+If the server can't be reached when the collector first starts (for example a short network or DNS problem), the collector keeps trying and enrolls on its own once it can. If the server refuses the token (expired, used up, or not allowed to replace an existing collector), the log says why and the service stops; create a new token and install again with it. When a token's uses run out, the refusal says which component used the last one (for example this computer's bundled agent) and that a collector needs a multi-use token with at least 2 uses.
 
 ---
 
@@ -127,7 +129,7 @@ msiexec /i StratoraCollector.msi /qn /l*v collector-upgrade.log
 - Don't pass a different `COLLECTORTELEGRAFDIR` or `AGENTTELEGRAFDIR` on an upgrade either: removing the old version deletes the old Telegraf folder and everything in it, and the new folder starts with the default configuration.
 - A collector installed at a drive root, in the Windows folder or in a system folder is refused on upgrade.
 - If the upgrade fails or you cancel it, Windows Installer puts the previous version back, with its configuration and services.
-- An upgrade from 2.5.1 or 2.5.2 also works with basic UI (`/qb`), which needs no other input. A double-click works too, but the wizard asks for a Server URL and an Enrollment Token and won't continue without them, although the upgrade doesn't use them.
+- An upgrade also works with basic UI (`/qb`) or a double-click: the wizard goes from the license page straight to Ready to Install, without asking for a server URL or token.
 - On its first start, the upgraded collector stores its API key encrypted for this computer and learns the server's trust key. Until then its Telegraf stays stopped, for a moment.
 
 Running the same MSI again over the same version changes nothing. Going back to an older collector version needs an uninstall and a new install with a new token.
@@ -149,7 +151,7 @@ A repair also registers the collector's own agent service again, which fixes a c
 
 A collector that is already enrolled under this computer's name is refused by an ordinary token, and the existing collector keeps working. To reinstall it on purpose (for example after rebuilding the computer), uninstall it, create a **multi-use token with at least 2 uses** and **Allow replacing an existing component** (the collector and its agent each use one; with a single-use token the agent is refused), and install again with `SERVER_URL` and that token. The collector keeps its ID, its sites and its nodes.
 
-A collector that an administrator **rejected** cannot enroll again under the same name. Approve it on the Collectors page instead, or delete it there (or revoke it under **Collection → Enrollment**, tab **Registered Components**) and enroll it again. After a delete or revoke it enrolls as a new collector, so choose it again as the preferred collector of its sites and reassign its nodes.
+A collector that an administrator **rejected** cannot enroll again under the same name. Approve it on the Collectors page instead, or delete it there (or revoke it under **Collection → Enrollment**, tab **Registered Components**) and enroll it again. After a delete or revoke it enrolls as a new collector, so choose it again as the collector of its sites (or add it to their HA pair again) and reassign its nodes.
 
 ---
 
@@ -163,11 +165,11 @@ msiexec /x StratoraCollector.msi /qn /l*v collector-uninstall.log
 
 Use the MSI of the installed version.
 
-The uninstall removes the collector and its agent, their services, their configuration (`config.json`, the server-generated `telegraf.conf` and its copies), the device passwords and API key the collector kept in the Windows Credential Manager, and the agent's log files. It removes the folders once they are empty. It does all this only once the uninstall has succeeded: a cancelled or failed uninstall leaves the collector as it was.
+The uninstall removes the collector and its agent, their services, their configuration (`config.json`, the server-generated `telegraf.conf` and its copies), the device passwords and API key the collector kept in the Windows Credential Manager, its bundled agent's API key, and the agent's log files. A computer that also has a standalone Stratora Agent keeps that agent's key, because they share it. It removes the folders once they are empty. It does all this only once the uninstall has succeeded: a cancelled or failed uninstall leaves the collector as it was.
 
 The uninstall **keeps** the configuration backups that upgrades write, `%ProgramData%\Stratora\collector-config-backup.json` and `agent-config-backup.json` (readable only by SYSTEM and Administrators). A later install on this computer without `SERVER_URL` and `ENROLLMENT_TOKEN` restores the collector from them. Delete them if you are retiring the computer.
 
-Afterwards, delete the collector in Stratora on **Collection → Collectors**. First choose another preferred collector for every site that uses it.
+Afterwards, delete the collector in Stratora on **Collection → Collectors**. First choose another collector for every site that uses it, and remove it from any HA pair. Deleting it closes its open collector alerts.
 
 ---
 
@@ -189,4 +191,6 @@ Computers that got both under 2.5.2 or earlier need some care when you upgrade. 
 | The installer | The file you named with `/l*v` |
 | The collector | `C:\ProgramData\Stratora\Collector\logs\collector.log` |
 | The collector's agent | `C:\Program Files\Stratora\logs\agent.log`, wherever the collector is installed |
+| The collector's agent's Telegraf | `agent-telegraf.log` in the same `logs` folder |
+| Intended Telegraf stops | Event Viewer → **Windows Logs → Application**, source **Stratora**, event ID **4251** |
 | Installer events | Event Viewer → **Windows Logs → Application**, sources **Stratora** and **MsiInstaller** |

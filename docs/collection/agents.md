@@ -50,7 +50,7 @@ For automated deployments (GPO, SCCM, Intune, PDQ Deploy, Ansible):
 2. Run the generated silent install command:
 
 ```cmd
-msiexec /i StratoraAgent.msi /qn SERVERURL="https://stratora.example.com" ENROLLTOKEN="enroll_xxxxx" SITE="Main Office"
+msiexec /i StratoraAgent.msi /qn SERVERURL="https://stratora.halden.example" ENROLLTOKEN="enroll_xxxxx" SITE="US-NYC-01"
 ```
 
 | Parameter | Required | Description |
@@ -78,7 +78,7 @@ The Agents page generates this command with your values pre-filled — just copy
 1. Download or curl the `.deb` package:
 
 ```bash
-curl -sko /tmp/stratora-agent.deb https://stratora.example.com/api/v1/downloads/agent/linux-deb
+curl -sko /tmp/stratora-agent.deb https://stratora.halden.example/api/v1/downloads/agent/linux-deb
 sudo dpkg -i /tmp/stratora-agent.deb
 ```
 
@@ -86,7 +86,7 @@ sudo dpkg -i /tmp/stratora-agent.deb
 
 ```bash
 sudo install -m 0600 -o stratora -g stratora /dev/null /etc/stratora/agent.json && sudo tee /etc/stratora/agent.json > /dev/null << 'EOF'
-{ "server_url": "https://stratora.example.com", "enrollment_token": "enroll_xxxxx", "site_name": "Main Office" }
+{ "server_url": "https://stratora.halden.example", "enrollment_token": "enroll_xxxxx", "site_name": "US-NYC-01" }
 EOF
 sudo systemctl enable --now stratora-agent
 ```
@@ -96,7 +96,7 @@ sudo systemctl enable --now stratora-agent
 1. Download or curl the `.rpm` package:
 
 ```bash
-curl -sko /tmp/stratora-agent.rpm https://stratora.example.com/api/v1/downloads/agent/linux-rpm
+curl -sko /tmp/stratora-agent.rpm https://stratora.halden.example/api/v1/downloads/agent/linux-rpm
 sudo rpm -i /tmp/stratora-agent.rpm
 ```
 
@@ -104,7 +104,7 @@ sudo rpm -i /tmp/stratora-agent.rpm
 
 ```bash
 sudo install -m 0600 -o stratora -g stratora /dev/null /etc/stratora/agent.json && sudo tee /etc/stratora/agent.json > /dev/null << 'EOF'
-{ "server_url": "https://stratora.example.com", "enrollment_token": "enroll_xxxxx", "site_name": "Main Office" }
+{ "server_url": "https://stratora.halden.example", "enrollment_token": "enroll_xxxxx", "site_name": "US-NYC-01" }
 EOF
 sudo systemctl enable --now stratora-agent
 ```
@@ -137,7 +137,8 @@ If the agent doesn't appear, check:
 - **stratora-agent-telegraf** — Windows service running the embedded Telegraf instance that collects and ships metrics
 - **stratora-tray.exe** — system-wide tray indicator (launched at logon for every interactive user) that shows agent connection status and links to logs
 - Installed to `C:\Program Files\Stratora\`, with the configuration (`config.json`) in that folder
-- Agent log at `C:\Program Files\Stratora\logs\agent.log` (when it reaches 10 MB it is renamed to `agent.<date>-<time>.log` and a new one starts)
+- Agent log at `C:\Program Files\Stratora\logs\agent.log` (when it reaches 10 MB it is renamed to `agent.<date>-<time>.log` and a new one starts). An agent installed in a custom folder writes its log to the `logs` folder of that install folder.
+- Telegraf log at `agent-telegraf.log` in the same `logs` folder (admin-only, rotated at 10 MB with 5 archives). Input errors such as a missing counter show here.
 - `C:\ProgramData\Stratora\`: the agent writes only its status file, `agent-status.json`, there. The installer also creates a `C:\ProgramData\Stratora\logs` folder, but the agent does not write its log there.
 
 ### Linux
@@ -147,6 +148,7 @@ If the agent doesn't appear, check:
 - Configuration at `/etc/stratora/agent.json` (owner `stratora`, mode `0600`; the agent and the package keep it that way)
 - State at `/var/lib/stratora/`
 - Logs via journald: `journalctl -u stratora-agent -f`
+- `/opt/stratora/dmi-serial`: the host's serial numbers, copied there by a root step at install, upgrade and each service start, because only root can read them from the firmware tables. Only root can write the file; the agent, running as `stratora`, can only read it. Removing the package deletes it.
 
 ---
 
@@ -166,6 +168,9 @@ Collected via Windows Performance Counters (`win_perf_counters`) plus the cross-
 | Network | `Network Interface` (all) | Bytes Sent/Received per sec, Packets Sent/Received per sec, inbound/outbound errors |
 | System | `System` + `inputs.system` | Context Switches/sec, System Calls/sec, Processor Queue Length, System Up Time |
 | Services | `inputs.win_services` | State of all installed Windows services |
+| Network adapters | Agent | Each adapter's link and admin state (up, down, disabled), type and speed. A topology link drawn to a Windows host's adapter shows whether it is up. Hidden adapters are left out. |
+
+The agent reads the OS name and version, manufacturer, model and serial number directly from Windows, so they are filled in whether or not WMIC is installed.
 
 **Role-aware counters** are collected automatically when the matching role is installed on the host (missing counter objects are silently skipped by Telegraf):
 
@@ -195,6 +200,21 @@ Collected via the standard cross-platform Telegraf inputs:
 | `inputs.systemd_units` | Active / inactive / failed state of all systemd service units |
 
 All metrics are tagged with `node_id`, `hostname`, `vendor`, `os`, and `site` so they join cleanly to the same panels used by collector-based nodes.
+
+### Installed Applications
+
+The agent also reports the software installed machine-wide on the host: **Programs and Features** entries on Windows, `dpkg` or `rpm` packages on Linux. Per-user installs are not collected.
+
+- The agent checks every hour and sends the list only when it changed.
+- It also sends the list on a set interval: once a day by default. Change it under **Settings → Installed applications**, with an override per site or node group. A node uses its groups' override (the shortest, when it is in several), else its site's, else the setting.
+- The list shows on the node's **Applications** tab. **Scan now** there asks the agent to collect it at once; that needs permission to edit the node. Anyone who can view the node can see the list.
+- The tab says when the agent is too old to report, has not reported yet, or could not read the list.
+
+### Agent Metrics Not Received
+
+If the agent keeps checking in but none of its metrics reaches the server for 3 minutes (for example its Telegraf service stopped), the built-in **Agent Metrics Not Received** alert fires, and the node shows Warning (Degraded); after 10 minutes it is critical. It resolves when metrics arrive again. A maintenance window on the node suppresses it. It notifies nobody until you attach an escalation team to it under alert definitions.
+
+The Linux agent reports a missing Telegraf, or one that fails to start, once, as metrics collection unavailable. It starts Telegraf as soon as one is installed, without an agent restart.
 
 ---
 
@@ -237,11 +257,11 @@ Download the new package from your upgraded server and install it directly over 
 
 ```bash
 # Debian / Ubuntu
-curl -sko /tmp/stratora-agent.deb https://stratora.example.com/api/v1/downloads/agent/linux-deb
+curl -sko /tmp/stratora-agent.deb https://stratora.halden.example/api/v1/downloads/agent/linux-deb
 sudo dpkg -i /tmp/stratora-agent.deb
 
 # RHEL / Rocky / Alma
-curl -sko /tmp/stratora-agent.rpm https://stratora.example.com/api/v1/downloads/agent/linux-rpm
+curl -sko /tmp/stratora-agent.rpm https://stratora.halden.example/api/v1/downloads/agent/linux-rpm
 sudo rpm -U /tmp/stratora-agent.rpm
 ```
 
@@ -282,6 +302,29 @@ For FQDN reporting to work, your DNS server must have:
 - A **PTR record** mapping the IP address back to the FQDN
 
 Nodes without PTR records will continue to report their short hostname until a PTR record is added. The hostname updates automatically on the next heartbeat — no agent restart or redeployment required.
+
+---
+
+## API Key Rotation
+
+An administrator can rotate an agent's API key in **Collection → Enrollment → Registered Components** with **Rotate API Key**. The agent keeps working: it fetches its new key at its next heartbeat, saves it and confirms it.
+
+- The component shows **Key rotation pending** until the agent confirms, then **Key rotated** for a day. After the confirm, the old key no longer works.
+- Each key is used once. A reuse of the old key after the rotation revokes the agent, and so does a rotation not confirmed within 15 minutes of the agent fetching its key.
+- A pending rotation can be cancelled. If the agent has already fetched its new key, cancelling revokes it and it must be re-enrolled.
+- Agents need 2.6.0 or later. An older agent keeps its current key, and the rotation stays pending until you upgrade the agent or cancel the rotation.
+
+Rotation is routine hygiene. **If a key may have leaked, revoke the agent and re-enroll it.**
+
+Collector keys are rotated as before: the current key stops working and the collector must be reconfigured.
+
+### Windows tray status
+
+When the server refuses the agent's key, the Windows tray says why, for example **Stopped: API key revoked, re-enroll**, instead of "Disconnected". The message stays until the agent is re-enrolled.
+
+### Refused enrollment
+
+If an agent is installed with an ordinary token on a host that is already enrolled, the server refuses it. The Windows and Linux agents log the refusal and what to do, keep running and ask again every 5 minutes with the same token, which is not used up. They enroll by themselves once an administrator fixes it in Stratora, or right away after a re-enroll with a token that allows replacing the existing agent. An invalid, expired or used-up token still stops the agent.
 
 ---
 

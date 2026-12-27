@@ -54,12 +54,12 @@ The Stratora installers are not code-signed. Windows shows them as coming from a
 
 ## Install
 
-**Interactively.** Run the MSI and enter the **Server URL** (for example `https://stratora.example.com`, the name the server's certificate covers) and the **Enrollment Token**. You can change the install folder on the folder page.
+**Interactively.** Run the MSI and enter the **Server URL** (for example `https://stratora.halden.example`, the name the server's certificate covers) and the **Enrollment Token**. You can change the install folder on the folder page.
 
 **Silently**, for one computer or through a deployment tool (GPO, SCCM, Intune, PDQ Deploy). From a Command Prompt with **Run as administrator**:
 
 ```cmd
-msiexec /i StratoraAgent.msi /qn /l*v agent-install.log SERVERURL="https://stratora.example.com" ENROLLTOKEN="enroll_xxxxx.sha256:xxxxx" SITE="Main Office"
+msiexec /i StratoraAgent.msi /qn /l*v agent-install.log SERVERURL="https://stratora.halden.example" ENROLLTOKEN="enroll_xxxxx.sha256:xxxxx" SITE="US-NYC-01"
 ```
 
 | Property | Required | Description |
@@ -68,6 +68,10 @@ msiexec /i StratoraAgent.msi /qn /l*v agent-install.log SERVERURL="https://strat
 | `ENROLLTOKEN` | Yes | The whole enrollment token. |
 | `SITE` | No | The name of the site to put the new node in. |
 | `INSTALLFOLDER` | No | A custom install folder. The default is `C:\Program Files\Stratora`. |
+
+`STRATORA_SERVER` or `STRATORA_URL` are accepted in place of `SERVERURL`. A new silent install given none of them stops with an error in the MSI log and the Application event log, instead of leaving an agent that never enrolls (unless the computer keeps an enrolled agent identity from an earlier install, which the agent restores).
+
+Values are written to `config.json` as typed, backslashes included. A double quote or a percent sign in a value is refused before anything is installed, with a message saying so.
 
 A custom folder follows the same rules as the Server's (see [Folders the installer refuses](./server.md#folders-the-installer-refuses)), and gets the permissions Program Files has, on every install, upgrade and repair.
 
@@ -91,7 +95,8 @@ Check the agent:
 
 - **Infrastructure → Nodes**: the node shows its agent version, and metrics within about a minute of the approval.
 - On the computer: `Get-Service StratoraAgent, stratora-agent-telegraf`.
-- The agent's log: `C:\Program Files\Stratora\logs\agent.log`. The agent always logs there, even when it is installed in another folder.
+- The agent's log: `C:\Program Files\Stratora\logs\agent.log`, or the `logs` folder of a custom install folder. Telegraf's log is `agent-telegraf.log` in the same folder.
+- The tray icon shows the agent's state. If the server refuses the agent's key, it says why, for example **Stopped: API key revoked, re-enroll**.
 
 ---
 
@@ -107,8 +112,8 @@ msiexec /i StratoraAgent.msi /qn /l*v agent-upgrade.log
 
 - No server URL or token is needed: the agent keeps its enrollment and its node.
 - It stays in its install folder, including a custom one. Don't pass another `INSTALLFOLDER`: the upgrade stops before changing anything.
-- An upgrade from 2.5.1 or 2.5.2 also works with basic UI (`/qb`), which needs no other input, or a double-click, where the wizard asks for a Server URL and an Enrollment Token and won't continue without them, although the upgrade doesn't use them. The installer closes the tray icon first. The tray comes back after an upgrade with UI, otherwise at the next sign-in.
-- If the upgrade fails or you cancel it, Windows Installer puts the previous version back.
+- An upgrade also works with basic UI (`/qb`) or a double-click: the wizard goes from the license page straight to Ready to Install, without asking for a server URL or token. The installer closes the tray icon first. The tray comes back after an upgrade with UI, otherwise at the next sign-in.
+- If the upgrade fails or you cancel it, Windows Installer puts the previous version back. A cancelled or failed install over an existing registration leaves that registration usable.
 - On its first start, the upgraded agent stores its API key in a protected form (encrypted for this computer, and in the Windows Credential Manager of the LocalSystem account) and learns the server's trust key. Until then, its Telegraf service stays stopped for a moment.
 
 Running the same MSI again over the same version changes nothing. Going back to an older agent needs a new enrollment token: older agents can't read the protected key.
@@ -136,7 +141,7 @@ Use the MSI of the installed version.
 
 The uninstall removes the agent's services, files, `config.json` and its own log files. A cancelled or failed uninstall keeps them. On the Stratora server, the server's own logs in the same `logs` folder stay.
 
-The agent's key stays in the LocalSystem account's Credential Manager, so that reinstalling the agent without `SERVERURL` and `ENROLLTOKEN` restores its enrollment. **When you retire a computer, delete its node in Stratora**, so its key no longer works.
+A plain uninstall also removes the agent's enrolled API key from the host (its entries in the LocalSystem account's Credential Manager). An upgrade keeps the key, and so does a computer where a Remote Collector with its bundled agent is installed, which uses the same entries. To reinstall on the same node after an uninstall, use an enrollment token created with **Allow replacing an existing component**. **When you retire a computer, delete its node in Stratora** as well.
 
 ---
 
@@ -144,7 +149,7 @@ The agent's key stays in the LocalSystem account's Credential Manager, so that r
 
 **Reinstalling over an enrolled agent** with `ENROLLTOKEN` does not enroll it again: the installer keeps the existing configuration. Use `-reenroll` instead (below).
 
-**A new install on a computer whose name is already enrolled** (for example after you rebuilt it) is refused by an ordinary token, and the existing agent keeps its identity. Use a single-use token created with **Allow replacing an existing component**. An agent that an administrator **rejected** can't enroll again under the same name until you delete or revoke it.
+**A new install on a computer whose name is already enrolled** (for example after you rebuilt it) is refused by an ordinary token, and the existing registration keeps its identity. The new agent logs the refusal, keeps running and asks again every 5 minutes; it enrolls by itself once you fix it in Stratora (for example by deleting the old node). To replace the existing registration at once, use a single-use token created with **Allow replacing an existing component**. An agent that an administrator **rejected** can't enroll again under the same name until you delete or revoke it.
 
 **When the server no longer accepts the agent's key** (the server was reinstalled or its database replaced, or the agent was revoked), the agent stops with exit code 77 and logs that it needs to be enrolled again. It is not restarted in a loop. **Collection → Enrollment**, tab **Registered Components**, lists the agents the server refused. To enroll the agent again:
 

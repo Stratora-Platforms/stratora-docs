@@ -63,7 +63,6 @@ A planned maintenance event with a defined start time. Navigate to **Alerting > 
 | Scope | Yes | What to mute — a node, node group, or site |
 | Start Time | Yes | When the window begins (can be in the future) |
 | End Time | No | When the window ends (leave empty for indefinite) |
-| Recurrence | No | Repeating schedule in iCal RRULE format (see [Recurrence](#recurrence-rrule-on-scheduled-windows) below) |
 | Reason | No | Description of the maintenance activity |
 
 ![Scheduled maintenance window creation modal](/img/alerting/maintenance-scheduled-window.png)
@@ -83,20 +82,9 @@ Quick mute creates a manual mute with optional duration and reason. No name or s
 
 You can also **bulk mute** multiple nodes at once by selecting them in the node list and choosing **Actions → Mute**.
 
-### Recurrence (RRULE on scheduled windows)
+### Repeating maintenance
 
-Scheduled maintenance windows can repeat on a regular schedule using **iCal RRULE** format.
-
-Examples:
-
-| Pattern | RRULE |
-|---------|-------|
-| Every Tuesday at the same time | `FREQ=WEEKLY;BYDAY=TU` |
-| Second Tuesday of every month | `FREQ=MONTHLY;BYDAY=2TU` |
-| Every 2 weeks on Saturday | `FREQ=WEEKLY;INTERVAL=2;BYDAY=SA` |
-| First Sunday of each quarter | `FREQ=MONTHLY;INTERVAL=3;BYDAY=1SU` |
-
-For wizard-driven recurring suppression with timezone awareness, use [Recurring Schedules](#recurring-schedules) instead — they have different behavior, not just a different UI.
+A scheduled maintenance window does not repeat: it is active only between its start and end time. For maintenance that repeats (for example every Tuesday night, or the same day each month), use [Recurring Schedules](#recurring-schedules). They behave differently from scheduled windows, not just through a different UI.
 
 ### How Mutes Suppress Alerts
 

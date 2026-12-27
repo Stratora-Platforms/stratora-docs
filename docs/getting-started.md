@@ -63,10 +63,10 @@ Then open a browser at `https://your-server-hostname` and sign in as `admin` wit
 > **In the next few minutes, you will:**
 > - Discover devices across your network automatically
 > - Have dashboards, topology maps, and health scoring generated instantly
-> - Receive alerts the moment something goes wrong
+> - See alerts on the Alerts page as soon as built-in alert rules fire
 > - Go from zero to full infrastructure visibility — without manual configuration
 
-On first login, the Setup Wizard opens automatically. It guides you through 10 steps — most of which Stratora completes automatically on your behalf. By the end, your network is discovered, devices are imported with templates pre-assigned, dashboards are live, and alerting is active.
+On first login, the Setup Wizard opens automatically. It guides you through 10 steps — most of which Stratora completes automatically on your behalf. By the end, your network is discovered, devices are imported with templates pre-assigned, dashboards are live, and the built-in alert rules are evaluating. Notifications (email, Teams, Slack, SMS or voice) start once you assign an escalation team to each alert you want them for; see [After Setup](#turn-on-notifications).
 
 The wizard is re-runnable and additive. You can close it at any time (your progress is saved), and relaunch it from the Home page. Running it again won't duplicate existing configuration — it detects what's already set up and lets you add more.
 
@@ -215,6 +215,8 @@ These targets are evaluated at alert time, so the same step always notifies the 
 
 This step is skippable — you can configure escalation teams later from **Alerting → Escalation Teams**.
 
+This step creates the team but does not assign it to any alert. The built-in alert rules are enabled and show on the **Alerts** page when they fire, but nobody is notified until an escalation team is assigned to them (see [Turn on notifications](#turn-on-notifications)).
+
 ### Step 10: Summary
 
 ![Setup Wizard — Step 10: Summary](/img/wizard/SCR-20260412-nluq.png)
@@ -223,7 +225,11 @@ The summary shows your configured environment at a glance: sites, credentials, s
 
 ## After Setup
 
-At this point, your infrastructure is live. Stratora has discovered your devices, generated site dashboards and topology maps, assigned monitoring templates, and activated alert rules — all automatically. No manual dashboards, alert rules, or templates were required to reach this point. What follows is a brief orientation to what you now have.
+At this point, your infrastructure is live. Stratora has discovered your devices, generated site dashboards and topology maps, assigned monitoring templates, and enabled the built-in alert rules — all automatically. No manual dashboards, alert rules, or templates were required to reach this point. What follows is a brief orientation to what you now have.
+
+### Turn on notifications
+
+The built-in alert rules are enabled, and their alerts appear on the **Alerts** page, but no one is notified yet. To get notifications, open **Alerting → Alert Configurations** and assign an [escalation team](./alerting/escalation-teams.md) to each alert you want notifications for. See [Escalation Team Assignment](./alerting/alert-configurations.md#escalation-team-assignment).
 
 ### Home Dashboard
 
@@ -267,6 +273,6 @@ If you prefer to configure everything manually or skipped the wizard:
 4. **Run a discovery scan** in **Collection → Discovery Jobs** — select subnets and credentials, start the scan, then import discovered devices
 5. **Deploy agents** using enrollment tokens from **Collection → Enrollment** (install commands are also available from **Collection → Agents**)
 6. **Create escalation teams** in **Alerting → Escalation Teams**
-7. **Configure alert rules** in **Alerting → Alert Configurations**
+7. **Configure alert rules** in **Alerting → Alert Configurations**, and assign an escalation team to each alert you want notifications for
 
 All of these capabilities are the same ones the wizard orchestrates — the wizard just sequences them for a streamlined first-run experience.
