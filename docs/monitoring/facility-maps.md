@@ -66,12 +66,13 @@ Racks come from the site's [rack diagrams](./racks.md). A node that is mounted i
 Each floor has its own plan. Pick the floor from the selector at the top left. Zoom with the **+** and **−** buttons or the mouse wheel, drag to pan, and use the fit button to see the whole plan again.
 
 - **Nodes** use the same device icons as the [topology map](./maps.md#topology-maps), inside a ring in their status colour.
-- **Racks** are drawn as small racks, with a status bar for their worst status and bands that show how many of their devices are in each status.
+- **Racks** are drawn as a small copy of the rack view: the cabinet, with one sliver per device at its position in the rack in that device's status colour, and a ring in the rack's worst status. An empty rack is an empty cabinet.
 - **Spaces** have their own icon per type. A space can also have an outline on the plan. Its marker and outline take the status of what it contains.
 - **Alert badges.** A node, rack or space with active alerts carries a warning or critical triangle on its marker.
-- **Labels.** Names show under the markers. The **Labels** control sets when: **Auto** shows them once you zoom in, **On** always, **Off** never. A node named by its full domain name shows its short host name.
+- **Labels.** Names show under the markers. The **Labels** control sets when: **Auto** shows them once you zoom in (on a floor with up to 40 markers, already at the whole-plan zoom), **On** always, **Off** never. A node named by its full domain name shows its short host name. A long name keeps its end, so names with a shared prefix stay apart. When two names overlap, the one for the selected or worst-status marker stays and the other shows once you zoom in.
+- **On a phone** the markers are drawn smaller at the whole-plan zoom and grow to full size one zoom step in.
 
-Status colours are the same as everywhere else in Stratora: healthy, warning, critical, offline, maintenance, and grey **Unknown** for a device with no status data yet. A device that has not been checked yet, or has no status data, is never counted as online.
+Status colours are the same as everywhere else in Stratora (see [Status Colors](./status-colors.md)): healthy, warning, critical, offline, maintenance, and grey for a device that is **Unknown** or has **No data**. A device that has not been checked yet, or has no fresh data, is never counted as online.
 
 ### Hover cards
 
@@ -82,7 +83,7 @@ Pause the pointer over a marker, or move keyboard focus to it, to see a hover ca
 For a **node** the card shows:
 
 - its status (up, down, degraded and so on);
-- **Ping**: the reply time and packet loss, for example "&lt;1 ms · 0% loss", or **No reply**;
+- **Ping**: the reply time and packet loss, for example "&lt;1 ms · 0% loss", or **No reply**. When the collector could not send the ping (no route to the node, or its name did not resolve), the card says **Not sent** and shows 100% loss;
 - **Last seen**: when it last replied, or **Never** if it has never replied;
 - **Uptime** and **Active alerts**;
 - up to three readings for its type:
@@ -104,7 +105,7 @@ For a **rack** the card shows its devices by status, the worst status, active al
 
 ![Hover card for a rack: its devices by status, worst status, active alerts and power readings](/img/monitoring/facility-hover-rack.png)
 
-Touch screens show no hover card: tap the marker to open its side panel instead.
+The card keeps clear of the marker's icon and its visible name. Touch screens show no hover card: tap the marker to open its side panel instead.
 
 ---
 
@@ -162,7 +163,7 @@ The power and environmental devices in the space or rack, with their status and 
 
 ![Environment tab for the network closet IDF-B: a UPS with its battery, runtime and load, and a temperature sensor reading 42 °C](/img/monitoring/facility-space-environment.png)
 
-Readings come from devices that use the UPS, rack PDU and environmental sensor templates (see [Power and environment templates](#power-and-environment-templates)). For other devices the panel says that no readings are collected for that device type. A reading is only shown while fresh data arrives: a device that stops reporting shows no reading rather than an old value. Temperatures follow your temperature unit setting.
+Readings come from devices that use the UPS, rack PDU and environmental sensor templates (see [Power and environment templates](#power-and-environment-templates)). For other devices the panel says that no readings are collected for that device type. In a rack's panel, the Power and Environment lines say **Loading…** while readings load and **Readings unavailable** when they can't be read. A reading is only shown while fresh data arrives: a device that stops reporting shows no reading rather than an old value. Temperatures follow your temperature unit setting.
 
 ### Events
 

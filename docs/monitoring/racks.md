@@ -27,7 +27,7 @@ A rack represents a physical equipment cabinet. Key properties:
 
 | Field | Description |
 |-------|-------------|
-| Name | Display name (e.g., "Rack A1", "MDF-R01") |
+| Name | Display name (e.g., "Rack A1", "NYC-MDF-R01"). Must be unique within the site: a name the site already has is refused, also when renaming |
 | U Height | Total rack units — typically 42U or 48U |
 | Site | Which site this rack belongs to |
 | Location | Position in the location hierarchy |
@@ -80,6 +80,8 @@ The rack visualization shows where every device sits in the physical equipment c
 
 ## Racks on floor plans
 
+A rack's own status is the worst status of its devices, in one order used everywhere in Stratora: Offline before Critical, then Degraded, Warning, Unknown, Discovering, Stabilizing, Maintenance and Healthy (see [Status Colors](./status-colors.md#rollup-order)). An empty rack is Unknown.
+
 Racks can also be placed on a site's floor plans, where they show their worst status and open a side panel with the rack's devices, elevation, power and environment readings and alerts. A rack can have a photo there too. See [Facility Maps](./facility-maps.md).
 
 ## Live Status Overlay
@@ -94,9 +96,9 @@ Every device in the rack displays a health-colored border that updates automatic
 | **Red** | Offline |
 | **Purple** | Maintenance |
 | **Blue** | Discovering, or stabilizing after a change |
-| **Grey** | Unknown: no status data yet. It is never shown as healthy. |
+| **Grey** | Unknown or no data: no fresh status data. It is never shown as healthy. |
 
-On a site's **Racks** tab and on a dashboard's rack panel, clicking a device opens the node side panel over the page (see [Facility Maps](./facility-maps.md#the-node-side-panel-elsewhere)). Hover over a device to see its name, U position range, and current health status. In the rack view under **Monitoring → Racks**, click a device to navigate directly to its node detail page — the full per-node dashboard with metric panels, alert history, and configuration.
+On a site's **Racks** tab and on a dashboard's rack panel, clicking a device opens the node side panel over the page (see [Facility Maps](./facility-maps.md#the-node-side-panel-elsewhere)). Hover over a device to see its name, U position range, and current health status. In the rack view under **Monitoring → Racks**, click a device to navigate directly to its [node page](../infrastructure/node-detail.md).
 
 ![Node detail page reached by clicking a device in the rack — full per-node dashboard with metric panels, alert history, and configuration, opened for the firewall placed in Rack A1](/img/monitoring/racks-device-detail.png)
 

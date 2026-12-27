@@ -74,6 +74,10 @@ Group-based filtering on dashboards lets you build focused views — for example
 
 When scheduling maintenance, you can use group filtering to quickly select all the nodes that will be affected — for example, selecting every node in the "Building 7" group before a planned power outage.
 
+### Installed applications interval
+
+Under **Settings → Installed applications** you can give a node group its own interval for sending the installed software list (shown on the node page's [Applications](./node-detail.md#applications) tab). A node in several groups uses the shortest of their intervals.
+
 ---
 
 ## Groups vs. Sites

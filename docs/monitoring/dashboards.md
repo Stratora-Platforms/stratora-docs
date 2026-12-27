@@ -11,7 +11,7 @@ Dashboards are the primary way you view and interact with monitoring data in Str
 
 Stratora has two kinds of dashboards:
 
-- **Auto-generated dashboards** — created automatically when you assign a device template to a node. These give you instant visibility with panels tailored to the device type.
+- **Auto-generated dashboards** — created automatically from a node's device template (shown on the node page's **Performance** tab), and for each site and virtualization platform. These give you instant visibility with panels tailored to the device type.
 - **Custom dashboards** — built by you using the drag-and-drop dashboard builder. Combine panels from multiple nodes, embed topology maps, world maps, and rack diagrams — whatever view your team needs.
 
 ---
@@ -43,6 +43,10 @@ To add a panel:
 
 Panels snap to a grid and automatically compact to prevent gaps.
 
+### Combining panels and units
+
+Panels are combined only when their data is in the same unit. Dropping a source whose metric is in other units (for example bytes/s on a bits/s panel, or uptime in seconds on a panel in timeticks) is refused with the reason, in the builder and when you add nodes in a panel's settings. A source in the same unit measured on a different basis is added with a warning that names the bases.
+
 ---
 
 ## Panel Types
@@ -54,25 +58,27 @@ Stratora ships with a wide range of panel types, each designed for a specific ki
 | Panel | Description |
 |-------|-------------|
 | **Line Chart** | Time-series visualization with multiple series support — the workhorse for CPU, memory, network, and any metric over time |
-| **Mirrored Area** | Ingress/egress traffic shown symmetrically above and below the axis — ideal for network interface throughput |
+| **Mirrored Area** | Ingress/egress traffic shown symmetrically above and below the axis — ideal for network interface throughput. A lone sample between gaps draws a dot; a step where only some series have a sample draws a hollow dot and says "partial: n of m series" |
 | **Uptime Timeline** | Time-series bar showing up/down periods over the selected range |
 
 ### Single Values
 
 | Panel | Description |
 |-------|-------------|
-| **Stat** | Single numeric value with configurable formatting and threshold-based coloring |
+| **Stat** | Single numeric value with configurable formatting and threshold-based coloring. State values show a label (for example a UPS's "On mains" / "On battery") instead of 0 or 1 |
 | **Gauge** | Percentage display with min/max range and warning/critical threshold arcs |
+
+Stat and Gauge panels show the current value. Under a fixed past time range they say "Current value, not the selected range".
 | **Status** | Health indicator showing the current state of a node (healthy, warning, critical, offline) |
-| **Up/Down Status** | Simple up/down indicator with visual color coding |
+| **Up/Down Status** | Each node's status, sorted worst first, with a **History** column: each cell is the worst status the node was recorded with in that part of the range. Time with no record, or when the node was not monitored, is drawn as no data and says why. History reaches back as far as [Data Retention](../administration/data-retention.md) keeps node status history; on a panel of more than 500 nodes, rows past the 500th show no history. When the panel is narrow, the status shows as an icon only |
 
 ### Tables and Grids
 
 | Panel | Description |
 |-------|-------------|
 | **Table** | Tabular data with sorting, filtering, and configurable columns |
-| **Port Grid** | Interactive switch port visualization with real-time status and PoE indicators — shows all ports in a physical layout |
-| **Interface Throughput Grid** | Per-interface throughput visualization across all interfaces on a device |
+| **Port Grid** | Interactive switch port visualization with real-time status and PoE indicators — shows all ports in a physical layout. Each port reads up, down, switched off or unknown, the same as on topology maps and hover cards |
+| **Interface Throughput Grid** | Per-interface throughput visualization across all interfaces on a device. A port whose newest sample is more than 5 minutes old shows that sample's time |
 | **Top by Response Time** | Ranked list of nodes by response time — useful for identifying slow devices |
 | **Incidents Table** | Alert and incident history for the scoped nodes |
 
@@ -96,6 +102,12 @@ Stratora ships with a wide range of panel types, each designed for a specific ki
 | **Facility Floor Plan** | Shows one site [floor plan](./facility-maps.md#floor-plans-on-dashboards) with its markers, live status and hover cards. Read-only |
 
 Clicking a node on a topology map, rack or rack topology panel opens the node side panel over the dashboard instead of leaving it; **Open node page** in the panel goes to the node's page. In edit mode a click still opens the node page. See [Facility Maps](./facility-maps.md#the-node-side-panel-elsewhere).
+
+In BMC and RAID status tables, a fault, lost PSU redundancy or a degraded or crashed RAID volume shows in the critical or warning colour; Normal stays plain.
+
+When a chart's refresh fails, it keeps its last data and says "Refresh failed, showing data from" that time until a refresh succeeds.
+
+Utilization bars and colours (Storage Capacity, Top Disk Utilization, Top Resources, Storage Grid, the Proxmox VE usage bars) use the panel's own warning and critical thresholds where it has them, and otherwise 70% (warning) and 85% (critical). vSphere Overcommit uses 80% and 90% unless the panel sets its own.
 
 ### Layout
 
@@ -145,7 +157,7 @@ When a node has a device template assigned, Stratora generates a dashboard tailo
 - A **Cisco switch** gets a port grid, CPU gauges, per-interface traffic charts, and interface error graphs
 - A **Palo Alto firewall** gets management/data-plane CPU, session gauges, throughput charts, and HA status
 
-These dashboards appear automatically on the node's detail view. You don't need to configure anything — the template defines the layout.
+These panels appear automatically on the **Performance** tab of the [node page](../infrastructure/node-detail.md). You don't need to configure anything — the template defines the layout.
 
 :::tip
 You can add a node's auto-generated panels to a custom dashboard. In the builder, select a node from the sidebar and its template-defined panels become available to drag onto your dashboard.
@@ -194,6 +206,12 @@ When you onboard a hypervisor, Stratora generates a **per-platform virtualizatio
 - A cross-platform **Summary** when a site runs more than one hypervisor platform
 
 The vCenter appliance's own node detail adds the [management-plane rosters](../infrastructure/nodes.md#virtualization-node-detail) (managed hosts, cross-host VMs, datastores). See [Virtualization](../collection/virtualization.md) for onboarding.
+
+---
+
+## Dashboards on a phone
+
+Below 768 px wide, a dashboard shows each panel at full width, one per row, in reading order. Editing stays on the desktop layout, and the saved positions are not changed.
 
 ---
 
