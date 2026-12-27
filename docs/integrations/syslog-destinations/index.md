@@ -22,13 +22,13 @@ Every event Stratora records is forwarded to every enabled destination (subject 
 |---|---|---|
 | **Security** | Sign-ins, access denials, credential reveals, enrollment, license gate | `audit.login`, `auth.denied`, `enrollment.failed`, `license.blocked` |
 | **Configuration** | Create / update / delete of resources and settings | `audit.create`, `audit.update`, `audit.delete` |
-| **Alert** | Alert lifecycle | `alert.fired`, `alert.resolved`, `alert.acknowledged`, `alert.suppressed` |
+| **Alert** | Alert lifecycle | `alert.fired`, `alert.resolved`, `alert.reset`, `alert.acknowledged`, `alert.suppressed` |
 | **Escalation** | On-call escalation | `escalation.step_advanced`, `escalation.exhausted`, `escalation.stopped` |
 | **Notification** | Delivery of email / SMS / voice / Slack / Teams / webhook | `notification.attempt`, `notification.delivered`, `notification.failed` |
-| **System** | Server lifecycle and maintenance | `system.shutdown`, `system.upgraded`, `audit.retention_purged`, `system.cursor_reset` |
+| **System** | Server lifecycle, maintenance, and collector contact and failover | `system.shutdown`, `system.upgraded`, `audit.retention_purged`, `collector.comm_lost`, `collector.failover` |
 | **Node** | A node's health status changed (healthy, warning, critical, offline, discovering, unknown); severity follows the new status | `node.health_changed` |
 
-The [**Event catalog**](./event-catalog.md) lists every type with its category, severity, and wire MSGID. Use categories and severity to build receiver routing rules, and the per-destination filter (below) to forward only what a given destination needs.
+The [**Event catalog**](./event-catalog.md) lists every type with its category, severity, and wire MSGID. This release adds event types, among them `alert.reset`, collector contact and failover events (`collector.comm_lost`, `collector.comm_restored`, `collector.failover`, `collector.failover_blocked`), and `escalation.resumed`; a destination that takes their category receives them without any change. Use categories and severity to build receiver routing rules, and the per-destination filter (below) to forward only what a given destination needs.
 
 Test events triggered from the wizard's **Test Connection** action are explicitly tagged and **do not appear in the persisted audit history** — they exercise the encoder and transport without polluting compliance records.
 

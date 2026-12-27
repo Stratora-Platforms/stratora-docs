@@ -21,6 +21,8 @@ The 20–30s range is timing alignment: worst case is a node going down immediat
 
 Reachability fast-path alerts (Node Unreachable, Agent Heartbeat Lost, Collector Offline) skip the standard 20-second resolution grace period because they already require a multi-cycle recovery streak before considering the node back. See [Alert Configurations — Evaluation](./alert-configurations.md#evaluation) for details.
 
+A device that blocks ping but still delivers other data (SNMP, agent, API, or a passing HTTP check) does not raise Node Unreachable; see [Alerts — Node Unreachable detection](./alerts.md#node-unreachable--detection). For a device whose ping is already blocked, Node Unreachable fires once its other data is overdue, so detection follows that data's collection interval instead.
+
 ## High Packet Loss (Threshold Alert)
 
 The High Packet Loss alert uses a rolling-average packet-loss percentage over a sliding window. It is a secondary signal for partial degradation — the Node Unreachable alert above is the primary indicator for complete connectivity loss.
@@ -77,6 +79,18 @@ For a node that goes offline:
 7. **~80-95s** - SMS delivered (Twilio polling mode)
 
 > **Note:** The end-to-end times above reflect typical conditions. High-latency mail relays, Twilio rate limits, or large escalation team fan-out may add additional seconds.
+
+## Holds That Can Delay a Notification
+
+- **Possible site outage.** When at least half of a site's monitored devices, any root device, or at least 2 devices within a minute go down, Stratora holds the down alerts at that site for up to 60 seconds while it checks whether the whole site is down. If it is not, they notify, at most 60 seconds late. See [Site Unreachable](./site-unreachable.md#holds).
+- **Collector applying a new config.** When a collector goes silent while it applies a new configuration, its devices' alerts wait for Collector Offline for as long as that alert is held (at most 3 minutes after the delivery). The node page shows "Held: waiting for Collector Offline".
+
+## Response Times in Reports
+
+Report figures for time to acknowledge and time to resolve count only alerts that really resolved:
+
+- A [Reset](./alerts.md#reset) or another close without the condition clearing is not counted as a resolve.
+- An alert whose recorded times are impossible (for example recorded while the server clock was wrong) is left out of the averages, and the report says how many it left out. It still counts in the totals.
 
 ## Tuning
 
