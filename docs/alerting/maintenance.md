@@ -9,10 +9,10 @@ Stratora suppresses alert notifications during planned work — patching, reboot
 
 | Mechanism | Tab | Use For |
 |-----------|-----|---------|
-| **Manual mutes and scheduled maintenance windows** | **Active** + **Scheduled** | One-time or short-lived suppression — patch nights, ad-hoc reboots, hardware swaps. Alerts are created and visible in the alerts list with a muted badge. |
+| **Manual mutes and scheduled maintenance windows** | **Active** + **Scheduled** | One-time or short-lived suppression — patch nights, ad-hoc reboots, hardware swaps. Under a manual mute, alerts are created and shown with a muted badge; under a scheduled window, new alerts are not created. |
 | **Recurring schedules** | **Recurring** | Automated, timezone-aware repeating suppression — nightly batch windows, weekly cleanup jobs. Alerts on covered nodes are silently dropped during the window, with no alert artifact left to review afterward. |
 
-These mechanisms behave differently in important ways — most notably in how they handle alert artifacts during and after the window. The sections below describe each path; the [comparison table](#mechanism-comparison) at the end summarizes the differences.
+These mechanisms behave differently in important ways — most notably in whether alerts are created during the window and what happens to them after it. The sections below describe each path; the [comparison table](#mechanism-comparison) at the end summarizes the differences.
 
 ---
 
@@ -40,7 +40,7 @@ The Maintenance page surfaces four tabs that map to the lifecycle stages of a ma
 
 ## Manual Mutes and Scheduled Maintenance Windows
 
-This is the **mute** mechanism. Use it for one-shot suppression where you want alert artifacts preserved for post-event review.
+Use these for one-shot suppression. A manual mute keeps every alert for review afterward; a scheduled window holds new alerts back entirely.
 
 ### Manual Mute
 
@@ -63,13 +63,12 @@ A planned maintenance event with a defined start time. Navigate to **Alerting > 
 | Scope | Yes | What to mute — a node, node group, or site |
 | Start Time | Yes | When the window begins (can be in the future) |
 | End Time | No | When the window ends (leave empty for indefinite) |
-| Recurrence | No | Repeating schedule in iCal RRULE format (see [Recurrence](#recurrence-rrule-on-scheduled-windows) below) |
 | Reason | No | Description of the maintenance activity |
 
 ![Scheduled maintenance window creation modal](/img/alerting/maintenance-scheduled-window.png)
 
 :::tip
-For automated, timezone-aware recurring suppression that drops alerts entirely (rather than muting them), use [Recurring Schedules](#recurring-schedules) instead.
+For automated, timezone-aware maintenance that repeats, use [Recurring Schedules](#recurring-schedules) instead.
 :::
 
 ### Quick Mute
@@ -83,31 +82,26 @@ Quick mute creates a manual mute with optional duration and reason. No name or s
 
 You can also **bulk mute** multiple nodes at once by selecting them in the node list and choosing **Actions → Mute**.
 
-### Recurrence (RRULE on scheduled windows)
+### Repeating maintenance
 
-Scheduled maintenance windows can repeat on a regular schedule using **iCal RRULE** format.
+A scheduled maintenance window does not repeat: it is active only between its start and end time. For maintenance that repeats (for example every Tuesday night, or the same day each month), use [Recurring Schedules](#recurring-schedules). They behave differently from scheduled windows, not just through a different UI.
 
-Examples:
+### How Mutes and Windows Suppress Alerts
 
-| Pattern | RRULE |
-|---------|-------|
-| Every Tuesday at the same time | `FREQ=WEEKLY;BYDAY=TU` |
-| Second Tuesday of every month | `FREQ=MONTHLY;BYDAY=2TU` |
-| Every 2 weeks on Saturday | `FREQ=WEEKLY;INTERVAL=2;BYDAY=SA` |
-| First Sunday of each quarter | `FREQ=MONTHLY;INTERVAL=3;BYDAY=1SU` |
+During a manual mute or a scheduled maintenance window, the alert evaluator still runs its normal 10-second cycle. The two differ in what they do with alerts:
 
-For wizard-driven recurring suppression with timezone awareness, use [Recurring Schedules](#recurring-schedules) instead — they have different behavior, not just a different UI.
+**Manual mute.** When the evaluator detects a condition on a muted node:
 
-### How Mutes Suppress Alerts
+1. The alert is **created** with its normal severity and details
+2. The alert is **marked as muted** and linked to the mute
+3. The [escalation engine](./escalation-teams.md) **skips the muted alert** — no notifications are sent
 
-During a manual mute or scheduled maintenance window, the alert evaluator still runs its normal 10-second cycle. When it detects a condition that would normally fire an alert:
+The alert stays in the alerts list with a muted badge, so you can see what happened while the node was muted.
 
-1. The alert is **created in the database** with its normal severity and details
-2. The alert is **marked as muted** and linked to the mute or maintenance window
-3. The **suppressed alert count** on the window is incremented
-4. The [escalation engine](./escalation-teams.md) **skips the muted alert** — no notifications are sent
+**Scheduled maintenance window.** While the window is active:
 
-This means you don't lose visibility into what happened during maintenance. After the window ends, you can review which alerts were muted and investigate any that remain active.
+- **New conditions do not create alerts.** The evaluator detects them and records them as suppressed on the window (they show on the Incident Timeline), but does not create an alert and sends nothing.
+- **Alerts already open when the window starts are suppressed.** They stay open but send nothing, and their escalation stops.
 
 :::tip
 Nodes in maintenance display a **Maintenance** health status badge. This makes it clear in dashboards and node lists that alerts are being suppressed intentionally.
@@ -119,9 +113,13 @@ Manual mutes and scheduled maintenance windows end automatically when their end 
 
 1. Closes the mute or maintenance window
 2. Records the end time and reason ("auto-ended") in the maintenance history
-3. **Unmutes all affected alerts** — they return to active state and the escalation engine resumes dispatch on its next cycle. If the underlying condition has cleared during the window, the alert resolves naturally; if the condition is still firing, notifications begin again from the existing escalation step.
+3. Releases the alerts:
+   - **Manual mute:** the muted alerts are unmuted. If the condition is still there, notifications start again from the current escalation step; if it cleared, the alert resolves as usual.
+   - **Scheduled window:** each alert it suppressed is **closed** ("Maintenance ended"). On the next cycle Stratora checks again: if the problem is still there, a new alert opens and notifies through its own escalation team. Anyone paged about the old alert before the window gets a "Maintenance ended; alert re-opened" close notice, never a RESOLVED one.
 
-You can also end a window early by clicking **End Now** from its detail view.
+A node covered by another active window or mute stays suppressed until the last one ends. If you also muted an alert yourself, your own mute is kept when a window or mute schedule ends; the alert stays muted until you unmute it or your mute runs out.
+
+You can also end a window early by clicking **End Now** from its detail view. Moving a running window's start into the future ends it at once (its alerts are released); if the window notifies on exit, contacts get the "ended" notice at the move, with the time and duration up to it.
 
 For indefinite mutes (no end time), you must end them manually.
 
@@ -133,19 +131,19 @@ Recurring schedules let you define time windows that repeat on a regular cadence
 
 ### How Recurring Schedules Suppress Alerts
 
-This mechanism is **not** a mute. The behavior is materially different from manual mutes and scheduled maintenance windows:
+This mechanism is **not** a mute. It suppresses alerts the same way a scheduled maintenance window does:
 
-- **New alerts are silently dropped.** During an active recurring window, the alert evaluator detects conditions on covered nodes but does not create an `alerts` row. There is no alert artifact to review afterward, no entry in the alerts list, and the suppressed alert count is not incremented (because no alert exists to count).
-- **Alerts already firing when the window opens are suppressed and their escalations cancelled.** When a recurring window becomes active, any active alerts on covered nodes transition to a `suppressed` state, and any in-flight escalations are cancelled. They disappear from the default alerts dashboard.
+- **New alerts are silently dropped.** During an active recurring window, the alert evaluator detects conditions on covered nodes but does not create an alert. There is no alert artifact to review afterward, no entry in the alerts list, and the suppressed alert count is not incremented (because no alert exists to count).
+- **Alerts already firing when the window opens are suppressed and their escalations cancelled.** When a recurring window becomes active, any active alerts on covered nodes are suppressed, and any in-flight escalations are cancelled. They disappear from the default alerts dashboard.
 - **No notifications dispatch on any channel.**
 
 When the recurring window ends:
 
-- Suppressed alerts are **resolved** — they do not return to active. If the underlying condition is still firing, the next evaluator cycle creates a fresh alert from scratch and starts a new escalation.
+- Suppressed alerts are **closed** ("Maintenance ended") — they do not return to active. If the underlying condition is still firing, the next evaluator cycle creates a fresh alert from scratch and starts a new escalation.
 - New alerts begin generating normally on the next evaluator cycle.
 
 :::info How recurring schedules differ from manual mutes and scheduled maintenance windows
-Manual mutes and scheduled maintenance windows create alert instances but suppress notifications, leaving an audit trail of what occurred. Recurring schedules go further — they prevent alert instances from being created at all and resolve in-progress alerts at window-open. Both approaches suppress paging; recurring schedules leave no alert artifact to review afterward, which is by design for repeating administrative windows where you don't want a perpetually growing audit trail.
+Recurring schedules suppress alerts the same way scheduled maintenance windows do: no new alerts during the window, and open alerts are suppressed and closed when it ends. The difference is that they repeat, on a timezone-aware schedule. Manual mutes are the only mechanism that creates alerts (marked muted) during the window, so use a manual mute when you want every alert kept for review afterward.
 :::
 
 ![Recurring maintenance schedule wizard, step 3 (Schedule)](/img/alerting/maintenance-recurring-wizard.png)
@@ -290,13 +288,12 @@ When a node is in maintenance (directly or via group/site inheritance), the node
 
 ## Mechanism Comparison
 
-| Behavior | Manual Mute / Scheduled Maintenance Window | Recurring Schedule |
-|----------|--------------------------------------------|--------------------|
-| Alert created in DB during window | Yes, marked muted | No — silently dropped |
-| Visible in alerts list during window | Yes (with muted badge) | No |
-| Suppressed alert count incremented | Yes | No |
-| Alerts already firing at window open | Stay active, marked muted | Transition to suppressed; escalations cancelled |
-| Notifications during window | Suppressed | Suppressed |
-| At window close — alerts | Unmuted; resume escalation from current step | Resolved; fresh alerts created on next eval cycle if condition persists |
-| Audit artifact post-window | Full alert history with muted timeline | None — by design |
-| Best for | One-time events where post-event review matters | Repeating administrative windows where audit noise is undesirable |
+| Behavior | Manual Mute | Scheduled Maintenance Window | Recurring Schedule |
+|----------|-------------|------------------------------|--------------------|
+| New alert during the window | Created, marked muted | Not created; recorded as suppressed | Not created |
+| Visible in alerts list during window | Yes (with muted badge) | No (only alerts already open, as suppressed) | No (only alerts already open, as suppressed) |
+| Alerts already firing at window open | Stay active, marked muted | Suppressed; escalations stopped | Suppressed; escalations stopped |
+| Notifications during window | Suppressed | Suppressed | Suppressed |
+| At window close — alerts | Unmuted; resume escalation from current step | Closed ("Maintenance ended"); a new alert opens on the next cycle if the problem continues | Closed ("Maintenance ended"); a new alert opens on the next cycle if the problem continues |
+| Repeats | No | No | Yes |
+| Best for | Quick silencing where you want every alert kept for review | One-time planned work | Repeating administrative windows |

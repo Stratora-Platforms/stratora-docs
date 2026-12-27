@@ -135,6 +135,8 @@ The audit log now follows **Administration → Data Retention**. An upgraded ser
 
 The upgrade keeps how long VictoriaMetrics, the metric store, keeps metrics. On a server installed with an earlier version whose **Data Retention** page was never saved, that is the earlier default of 12 months, which VictoriaMetrics counts as 372 days, while the page's own default is 365 days. The **Data Retention** page then shows the 372 days under **Current Status** and warns that saving reduces retention. Saving 365 days removes at most the 7 oldest days of metrics (those 366 to 372 days old). New 2.5.3 installations start at 365 days. See [Data Retention](./data-retention.md).
 
+A server upgraded through 2.5.2 or earlier may also run at 12 months when its **Data Retention** page *was* saved before the upgrade: those versions' upgrades set metric retention back to 12 months. **Current Status** then shows the retention VictoriaMetrics is running with. To apply your value, save the **Data Retention** page again and restart VictoriaMetrics with the commands the page shows (or restart the server).
+
 ### Route 53 DNS validation and the owner of C:\
 
 2.5.3 runs the AWS CLI for Route 53 DNS validation only from a folder that nobody but SYSTEM, Administrators and TrustedInstaller can change, and that includes the folders above it. Other DNS providers are not affected.

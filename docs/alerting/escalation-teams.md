@@ -69,6 +69,8 @@ See [Schedules](#schedules) below for full details on each schedule type.
 
 ![Escalation Team Wizard, Step 5 — Review with summary of all configured steps before creation](/img/alerting/escalation-team-step-5-review.png)
 
+If you close the editor with unsaved changes on any tab, Stratora asks **Discard changes?** first.
+
 ### Team Fields
 
 | Field | Required | Description |
@@ -102,6 +104,8 @@ Each team has one or more **steps**, executed in order. Every step has:
 | 3 | 30 minutes | Teams + Email | operations manager |
 
 If the alert is acknowledged or resolved before a step's delay elapses, that step is skipped.
+
+A team with no steps, or with no enabled channel, cannot page anyone. Its alerts show **Not routed** or **Nothing sent** on the Alerts page and count under **Nobody notified**; no escalation is recorded for them. If every channel of a team is disabled while an escalation runs, the escalation pauses; when a channel is enabled again, the overdue step is sent at once.
 
 ---
 
@@ -138,6 +142,10 @@ Provide a Teams incoming webhook URL. Notifications are sent as Adaptive Cards t
 ### Generic Webhook
 
 Send a JSON payload via HTTP POST to any URL. You can add custom headers for authentication or routing.
+
+### Notify on-call by email
+
+An email channel aimed at the on-call rotation has a **notify on-call by email** setting, on by default. With it off, the on-call member is not emailed; the channel's own recipients still are.
 
 ### Testing Channels
 
@@ -184,6 +192,8 @@ When a team is outside its active window:
 - **The escalation engine skips them.** No notifications are sent on any channel — email, Slack, Teams, webhook, SMS, or voice.
 
 When the window opens — for example, when the clock crosses 09:00 on a Monday — Stratora reconciles every team's schedule once per minute. Suppressed alerts for the now-active team are unflagged and the escalation engine resumes dispatch on its next 10-second cycle. Worst-case delay between window-open and first dispatch is approximately one reconciler cycle plus one engine cycle (around 70 seconds).
+
+The same applies to a team that was **disabled**: an alert that opened while its team was disabled pages once the team is enabled again, or when a time-based team is switched to Always Active.
 
 Dispatch resumes from the existing escalation step. If the alert was at Step 2 when the window closed, dispatch picks up at Step 2 — Stratora does not rewind to Step 1, and it does not skip ahead to a later step to compensate for the gap.
 
@@ -289,6 +299,8 @@ This ensures critical alerts don't go unnoticed if the initial notifications are
 
 When an alert resolves, the escalation engine automatically sends **resolution notifications** to all channels that were previously notified during the alert's lifetime. This ensures everyone who was alerted knows the issue has been cleared.
 
+An alert that closes without its condition being seen to clear (a [Reset](./alerts.md#reset), a disabled definition, a node no longer monitored) sends a **CLOSED** notice that says why, instead of RESOLVED. See [Close notices](./alerts.md#close-notices).
+
 Resolution notifications are sent only once per channel, even if the channel was notified across multiple escalation steps.
 
 ---
@@ -301,7 +313,9 @@ When a step notifies an on-call channel, Stratora surfaces **every intended reci
 
 ## Symptom Suppression (Inhibition)
 
-When a node is unreachable, downstream alerts on that same node — service stopped, interface down, agent heartbeat lost — would all fire concurrently. Stratora suppresses notifications on these symptom alerts when their root cause is active on the same node. The root-cause alert (Node Unreachable) is the canonical signal; the symptoms remain in the alerts list for completeness but do not generate separate pages.
+When a node is unreachable, its **Agent Heartbeat Lost** and **High Packet Loss** alerts would fire alongside Node Unreachable. Stratora holds their notifications while the node's Node Unreachable alert is open **and can page someone**: it is routed to an enabled team with an enabled channel, inside its active hours, and nothing else holds it (a mute, maintenance or a site outage). The root-cause alert (Node Unreachable) is the canonical signal; the symptoms remain in the alerts list, with the status "held, inhibited", but do not generate separate pages.
+
+If Node Unreachable itself would notify nobody, the symptom alerts are not held: they notify through their own team, so an outage is never silent.
 
 The inhibition is per-notification, not per-alert: the symptom alerts still exist, can still be acknowledged or muted individually, and resolve normally when their condition clears. They simply don't add to the notification load while a more fundamental problem is already paging.
 

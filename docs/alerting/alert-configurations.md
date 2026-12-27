@@ -21,15 +21,36 @@ Stratora ships with a catalogue of **built-in alert configurations** that cover 
 |----------|------------------|----------|
 | **Metric** | A numeric metric value against a threshold (CPU, memory, disk, latency, etc.) | High CPU Usage, High Memory Usage, Low Disk Space, SSL Certificate Expiring |
 | **Service** | Whether a Windows or Linux service is running or stopped | Service Stopped |
-| **Reachability** | Whether the node is reachable via ping or agent heartbeat | Node Unreachable, Agent Heartbeat Lost, Collector Offline |
-| **Interface** | Whether a network interface is up or down | Interface Down, High Interface Errors |
+| **Reachability** | Whether the node, its site or its collector is reachable | Node Unreachable, Agent Heartbeat Lost, Site Unreachable, Collector Offline, Collector Failover |
+| **Interface** | Error and discard rates on network interfaces | High Interface Errors, High Interface Discards |
+
+:::note Interface Down is not available
+The **Interface Down** (link state) built-in alert is not available in this release, so a port going down does not raise an alert by itself. Port state still shows on the node's port grid and on topology maps.
+:::
 
 UPS, PDU and environmental sensor nodes that use the power and environment templates also get built-in alerts: UPS On Battery, UPS Battery Low, UPS Runtime Low, UPS Overload, PDU Overload, PDU Phase Overload, PDU Bank Overload, and Environmental Sensor Temperature High and Low and Humidity High and Low. They ship enabled with no escalation team, so nothing is sent until you assign one. See [Facility Maps](../monitoring/facility-maps.md#built-in-power-and-environment-alerts) for their thresholds and durations.
+
+### Built-ins added or changed in this release
+
+| Configuration | What it does | Out of the box |
+|---------------|--------------|----------------|
+| **Site Unreachable** | One alert when a whole site is down, instead of one per device. See [Site Unreachable](./site-unreachable.md) | On for new installs, **off on upgraded installs**. No escalation team |
+| **Collector Failover** | Warns when a collector's sites move to their failover partner, warns while an HA pair's standby is not healthy, and raises a critical alert when no healthy partner is left | On, including on upgraded installs. On an upgraded install it has **no escalation team**, so it notifies nobody until you assign one |
+| **Credential Unusable** | A vCenter, Proxmox VE or SNMP (without a device template) credential is disabled, cannot be decrypted, is missing, or is rejected by the target twice in a row. The node turns Degraded and is only pinged until the credential works | On. No escalation team |
+| **Agent Metrics Not Received** | An agent checks in but none of its metrics have been accepted for 3 minutes (critical after 10 minutes), for example because its Telegraf service stopped | On. No escalation team |
+| **Collector Metrics Stale** | Now checks every approved collector, including an idle one such as an HA standby with no devices of its own | Unchanged thresholds |
+| **Scraper Report Stale** | Now has one row per monitored vCenter, so one vCenter that stops reporting is noticed even when others on the same collector still report | Unchanged |
+| **STP Topology Change Recent** | Can now fire on Cisco Catalyst, Cisco Nexus (NX-OS) and Ruckus ICX switches | Unchanged |
+| **High Interface Discards** | Can now fire on 13 more device templates, including FortiGate, FortiSwitch, Meraki, Palo Alto, Synology and VMware ESXi | Unchanged |
+
+Configurations with no escalation team still create alerts; the Alerts page shows them under **Nobody notified** until you assign a team.
+
+A built-in that can never fire on a node (for example the power supply / fan fault alert on a QNAP NAS, whose template does not read that state) is listed on the node page as **not applicable**, with the reason, and a node-scoped custom configuration on it is refused.
 
 Built-in configurations:
 - **Apply globally** — they evaluate against every node in the system.
 - **Cannot be deleted.** They can be enabled or disabled.
-- **Have a limited editing surface.** You can change description, thresholds, duration, escalation team, and the enabled toggle. Name, alert type, metric, condition, and default severity are locked. To customize a built-in beyond that — for example, to use a different metric or change the comparison direction — use **Clone** to create a custom configuration based on the built-in.
+- **Have a limited editing surface.** You can change description, thresholds, duration, escalation team, and the enabled toggle. Clearing a Warning or Critical box and saving removes that threshold (Review shows **Not set**); a few built-ins that fall back to a default (Collector Offline, Collector Metrics Stale, SNMP Not Responding warning, Stratora Server Certificate Expiring) cannot be saved with a level empty. Name, alert type, metric, condition, and default severity are locked. To customize a built-in beyond that — for example, to use a different metric or change the comparison direction — use **Clone** to create a custom configuration based on the built-in.
 
 :::tip First-time setup
 Three out-of-the-box configurations — **Agent Heartbeat Lost**, **Node Unreachable**, and **Service Stopped** — ship enabled but with no escalation team assigned. They will create alerts in the alerts list, but no notifications dispatch until you assign each one to an [escalation team](./escalation-teams.md). Walk through the Alert Configurations list during initial setup and assign teams to anything you want notifications for.
@@ -39,7 +60,7 @@ Three out-of-the-box configurations — **Agent Heartbeat Lost**, **Node Unreach
 
 ## Custom Configurations
 
-Custom alert configurations let you create your own rules — or duplicate a built-in configuration with different thresholds or a different escalation team for a specific scope. Customs are additive: they evaluate alongside the built-in, not in place of it.
+Custom alert configurations let you create your own rules — or duplicate a built-in configuration with different thresholds or a different escalation team for a specific scope. You can clone several configurations at once, built-ins included; each built-in becomes a global custom copy linked to it. Customs are additive: they evaluate alongside the built-in, not in place of it.
 
 Navigate to **Alerting → Alert Configurations** and click **Add Configuration**.
 
@@ -161,23 +182,24 @@ If no escalation team is assigned, the alert is still created and visible in the
 
 ## Sending a test alert
 
-Stratora can fire a test alert against any saved alert configuration so you can confirm the alert appears in the alerts list and the configured email recipients receive a notification.
+Stratora can fire a test alert against any saved alert configuration so you can confirm the alert appears in the alerts list and the configuration's escalation team receives a notification.
 
 To send a test alert:
 
 1. Open **Alert configurations** from the sidebar.
 2. Select the alert configuration you want to test.
-3. Click **Fire test alert**.
+3. Click **Fire Test Alert**.
 4. Choose a severity (**Warning**, **Critical**, or **Resolved**) and confirm.
 
 When you fire a test alert:
 
 - A test alert appears in the alerts list with a **TEST** badge.
-- An email is sent to the recipients resolved through the configuration's assigned escalation team — the same recipient resolution real alerts use. Subjects are prefixed `[TEST]` and the body shows an orange **TEST ALERT** banner so recipients can tell at a glance the alert was fired manually.
+- A notification is sent on every enabled channel of the first step of the configuration's escalation team (email, SMS, voice, Slack, Teams and webhook), to the recipients real alerts would reach. Email subjects are prefixed `[TEST]` and the body shows an orange **TEST ALERT** banner; webhook payloads carry `is_test: true`. SMS and voice are reported as submitted, because delivery is confirmed later by Twilio.
+- Maintenance windows, mutes and the team's active hours do not hold a test alert: it is sent even when the node is in maintenance. If the configuration or its team is disabled, the test is still sent, and the result says that a real alert would not be.
 - The test alert auto-resolves five minutes after firing.
 - The test alert is excluded from device counts, the licensed device total, dashboard health summaries, and reports.
 
-If the configuration has **no escalation team assigned**, the test alert still appears in the alerts list, but no email is sent — by design. The configuration's first-step email channels are the source of truth for test recipients; with no team, there are no recipients to dispatch to. Assign an escalation team and re-fire if you wanted to validate notification routing.
+If the configuration has **no escalation team assigned**, the test alert still appears in the alerts list, but nothing is sent — by design. The team's first step is the source of truth for test recipients; with no team, there are no recipients to dispatch to. Assign an escalation team and re-fire if you wanted to validate notification routing.
 
 :::note
 **Fire test alert is a dispatch validation tool, not an audit-tracked event.** Test alert sends do not populate the notification audit log. To verify real-alert delivery history for compliance evidence, look at history generated from real alerts.

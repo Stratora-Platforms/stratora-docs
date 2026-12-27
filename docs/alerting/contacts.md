@@ -18,7 +18,7 @@ Navigate to **Alerting → Contacts** and click **Add Contact**.
 | Field | Required | Description |
 |-------|----------|-------------|
 | Name | Yes | Full name of the contact |
-| Email | No | Email address for notifications |
+| Email | No | Email address for notifications. Any standard address is accepted, including characters such as an apostrophe before the `@` (`o'brien@halden.example`) |
 | Phone | No | Primary phone number for SMS and voice notifications. Use E.164 format (e.g., `+18005551234`). Stratora does not enforce format on save; malformed numbers fail at delivery time and surface in the alert's notification history. |
 | Mobile | No | Mobile phone number, distinct from Phone. When both are set, escalation rotation members can be configured per-step to dispatch SMS / Voice to either Phone or Mobile. Same E.164 guidance applies. |
 | Slack Webhook URL | No | Per-contact Slack incoming webhook URL. Used when an escalation step targets this contact on the Slack channel. |

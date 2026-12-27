@@ -91,7 +91,7 @@ Each site can have a **preferred collector** — the default collector that poll
 In distributed deployments, you typically have one collector per physical site. The preferred collector setting ensures:
 
 - New nodes added to the site are automatically assigned to the correct collector
-- Discovery scans at the site use the local collector's network reach
+- Devices imported from a discovery scan at the site are polled by the site's collector. The scan itself runs from the Stratora server, so the server needs network reach to the subnets it scans (see [Discovery Scans](../architecture.md#discovery-scans))
 - Operators don't need to manually pick a collector for every node
 
 ### Collector failover
