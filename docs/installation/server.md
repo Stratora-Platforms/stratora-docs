@@ -183,7 +183,7 @@ Collectors and agents always verify the server's certificate, and this cannot be
 
 A repair puts back the installed version's files, sets the install folder permissions again, and starts the server's services again.
 
-- **Programs and Features** (Control Panel): select **Stratora Server**, then **Repair**.
+- **Apps & features** or **Programs and Features**: select **Stratora Server**, then **Uninstall**. That opens the Stratora Server setup; choose **Repair** there.
 - Or, from a Command Prompt with **Run as administrator**, with the MSI of the installed version:
 
   ```cmd
@@ -196,17 +196,30 @@ A repair stops PostgreSQL, the backend and NGINX while it replaces files, then s
 
 ## Uninstall
 
-Use **Apps & features** (select **Stratora Server**, then **Uninstall**), or from a Command Prompt with **Run as administrator**:
+Use **Apps & features** or **Programs and Features**: select **Stratora Server**, then **Uninstall**. The Stratora Server setup opens; choose **Remove**.
+
+The next page has a **Remove all Stratora data (database, metrics, certificates, keys)** checkbox, unchecked by default.
+
+- **Left unchecked**, the uninstall removes the server's services and program files and **keeps** the `data` folder (the database, the metric store and the server's keys) and the `acme-data` folder (certificate data) in the install folder.
+- **Checked**, it also deletes that data. **This is permanent.** Only do it when you are sure you don't need the data.
+
+For a silent uninstall, from a Command Prompt with **Run as administrator**, use the MSI of the installed version:
 
 ```cmd
-msiexec /x Stratora-Server-X.Y.Z.msi /l*v uninstall.log
+msiexec /x Stratora-Server-X.Y.Z.msi /qn /l*v uninstall.log
 ```
 
-Use the MSI of the installed version, as for a repair.
+A silent uninstall keeps the data unless you add `STRATORA_PURGE=1`:
 
-- The uninstall removes the server's services and program files.
-- It **keeps** the `data` folder (the database, the metric store and the server's keys) and the `acme-data` folder (certificate data) in the install folder. Delete them yourself if you want nothing left, and only once you are sure you don't need them.
-- It also removes the **Stratora Remote Collector** that the Server installed for itself. That runs as a scheduled task right after the uninstall, and can take a few minutes. A Remote Collector or a Stratora Agent that you installed yourself stays. (One exception: if you installed a Remote Collector yourself on the server at an older version than the Server ships, the Server's install upgraded it, so it counts as the Server's collector and is removed too.)
+```cmd
+msiexec /x Stratora-Server-X.Y.Z.msi /qn STRATORA_PURGE=1 /l*v uninstall.log
+```
+
+:::note Software inventory and deployment tools
+The Server's entry in Apps & features is written by the Server itself, so every interactive uninstall asks about the data. Tools that run the entry's uninstall command silently must use its **QuietUninstallString**, or `msiexec /x` with `/qn` as above (both keep the data). Adding `/qn` to its UninstallString only opens the setup silently and removes nothing. Tools that also list hidden Windows Installer registrations may show the Server twice.
+:::
+
+The uninstall also removes the **Stratora Remote Collector** that the Server installed for itself. That runs as a scheduled task right after the uninstall, and can take a few minutes. A Remote Collector or a Stratora Agent that you installed yourself stays. (One exception: if you installed a Remote Collector yourself on the server at an older version than the Server ships, the Server's install upgraded it, so it counts as the Server's collector and is removed too.)
 
 ---
 

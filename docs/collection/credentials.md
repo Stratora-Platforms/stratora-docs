@@ -53,7 +53,18 @@ After creation, secret values are encrypted and can only be revealed by an Admin
 
 ### Disabling a Credential
 
-You can disable a credential without deleting it. Disabled credentials are excluded from config generation — nodes using a disabled credential will lose that monitoring capability until the credential is re-enabled.
+You can disable a credential without deleting it. Disabled credentials are excluded from config generation: the polling that needs the credential stops, and the node is only pinged until the credential is enabled again. The node page says so (see below).
+
+### When a Credential Can't Be Used
+
+When the credential a node needs is disabled, missing, cannot be decrypted with the server's credential key, or is rejected by the target, Stratora stops the polling that needs it and says why:
+
+- The node page names the credential and the reason, and the node's data status reads ping only.
+- A device polled over SNMP from a device template turns **Degraded** with an **SNMP Not Responding** alert that gives the reason.
+- A vCenter, Proxmox VE or template-less SNMP node turns **Degraded** with the built-in **Credential Unusable** alert. A login the vCenter rejects, or a Proxmox VE token the API rejects, counts after two rejections in a row. A target that cannot be reached is never reported as a credential problem.
+- The alert resolves once the credential can be used again. Credential Unusable has no escalation team by default, so it notifies nobody until you attach one.
+
+When a node has several SNMP credentials, it is polled with the first usable one: the one attached for SNMP, then the primary, then the backup.
 
 ---
 
@@ -75,6 +86,12 @@ Each node can have one credential per purpose. When the server generates a colle
 :::warning
 Deleting a credential that's attached to nodes will remove those monitoring capabilities. Detach or replace the credential on affected nodes first.
 :::
+
+---
+
+## Credentials for Network Scans
+
+A scan uses only the SNMP credentials selected for it. When a scan runs on a remote collector, that collector receives only the credentials for the sites it scans, only for that scan. The scan dialog says which collector receives them, and each hand-over is recorded in the audit log as **Task Credentials Granted** (or **Task Credentials Denied**). See [Remote Scanning](./remote-scanning.md).
 
 ---
 
@@ -156,5 +173,6 @@ All credential operations are recorded in the audit log:
 | Attached | Who attached it, to which node, for which purpose |
 | Detached | Who detached it, from which node |
 | Disabled / Enabled | Who changed the state |
+| Task Credentials Granted / Denied | Which collector received a scan's credentials, or asked for one it may not have |
 
 Audit entries include the user, timestamp, and action context. Secret values are never included in audit logs.

@@ -193,7 +193,7 @@ When the server no longer accepts the agent's key (the server was reinstalled or
    Stop the agent first: a running agent still holds its old identity and could write it back.
 3. Approve the node if it is pending.
 
-A new install on a host whose name is already enrolled is refused by an ordinary token, and the existing agent keeps its identity. Use a token with **Allow replacing an existing component** for that.
+A new install on a host whose name is already enrolled is refused by an ordinary token, and the existing registration keeps its identity. The new agent logs the refusal and what to do, keeps running and asks again every 5 minutes with the same token, which is not used up; it enrolls by itself once you fix it in Stratora. To replace the existing registration at once, enroll again (above) with a token that has **Allow replacing an existing component**. An invalid, expired or used-up token still stops the agent.
 
 ---
 
@@ -239,6 +239,7 @@ sudo tee /etc/stratora/agent.json > /dev/null    # then paste the configuration 
 | `/opt/stratora/etc/telegraf-agent.conf` | The Telegraf configuration template |
 | `/etc/stratora/agent.json` | The agent's configuration and API key (owner `stratora`, mode `0600`) |
 | `/var/lib/stratora/` | The agent's data |
+| `/opt/stratora/dmi-serial` | The host's serial numbers, copied there by a root step at install, upgrade and each service start (owner `root`, group `stratora`, mode `0640`), so the agent can report them without root. Removing the package deletes it. |
 | `/var/log/stratora/` | Log folder; the agent logs to the journal (`journalctl -u stratora-agent`) |
 | `/lib/systemd/system/stratora-agent.service` | The systemd unit (`.deb`) |
 | `/usr/lib/systemd/system/stratora-agent.service` | The systemd unit (`.rpm`) |
@@ -250,7 +251,7 @@ sudo tee /etc/stratora/agent.json > /dev/null    # then paste the configuration 
 | What you see | What to do |
 |---|---|
 | The node doesn't appear | Check the token (expired or used up) and that the host can reach the server on 443. Read `journalctl -u stratora-agent`. |
-| The node is there but has no metrics | Approve the node. Check that Telegraf is installed and `/opt/stratora/bin/telegraf` exists; if not, `sudo ln -sf /usr/bin/telegraf /opt/stratora/bin/telegraf` and `sudo systemctl restart stratora-agent`. |
+| The node is there but has no metrics | Approve the node. Check that Telegraf is installed and `/opt/stratora/bin/telegraf` exists; if not, `sudo ln -sf /usr/bin/telegraf /opt/stratora/bin/telegraf`. The agent logs a missing Telegraf once, reports metrics collection as unavailable to the server, and starts Telegraf as soon as the link exists, without a restart. The node raises **Agent Metrics Not Received** while the agent checks in without metrics. |
 | The agent stopped with exit status 77 | Enroll it again (above). |
 | The agent stopped with exit status 78 | Fix `agent.json`'s owner and mode (above). |
 | The agent is stopped after an upgrade | Check whether it is disabled or masked: `systemctl is-enabled stratora-agent`. Then `sudo systemctl enable --now stratora-agent`. |

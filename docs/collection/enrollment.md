@@ -62,7 +62,7 @@ Navigate to **Collection → Enrollment**, tab **Enrollment Tokens**, and click 
 
 A token looks like `enroll_<secret>.sha256:<pin>`. The part after `.sha256:` is the pin of the server's trust key: with it, the collector or agent verifies the server from its first connection, even with a self-signed certificate. **Always copy the whole token.** A token cut at `.sha256:` still enrolls, but the agent or collector then has to trust the server's certificate through its host's own trust store. See [SSL / TLS Certificates](../administration/ssl-tls-certificates.md#how-collectors-and-agents-trust-the-server).
 
-A Remote Collector install uses **two** uses of a token: one for the collector and one for the agent installed with it.
+A Remote Collector install uses **two** uses of a token: one for the collector and one for the agent installed with it. If the token runs out, the refusal says which component used its last use (for example this host's bundled agent) and that a collector needs a multi-use token with at least 2 uses. The collector's log and the **Enrollment Failed** entry in the audit log say the same and name the component.
 
 ### Single-Use vs. Multi-Use
 
@@ -125,11 +125,21 @@ sk_stra_aB-cD_eFghIjKlMnOpQrStUvWxYzABC-DeF_GhIjKlMnOpQr
 
 To revoke a component's access:
 
-1. Navigate to **Collection → Collectors** or **Collection → Agents**
-2. Select the component
+1. Navigate to **Collection → Enrollment**, tab **Registered Components**
+2. Find the component
 3. Click **Revoke**
 
 The component's status changes to **revoked** and all API calls using its key are immediately rejected. Other components are unaffected.
+
+### Rotating an Agent's Key
+
+**Rotate API Key** on a registered agent gives it a new key without cutting it off: the agent (2.6.0 or later) fetches the new key at its next heartbeat and confirms it. The component shows **Key rotation pending**, then **Key rotated**. A reuse of the old key revokes the agent. See [Agents → API Key Rotation](./agents.md#api-key-rotation). If a key may have leaked, revoke the agent and re-enroll it instead.
+
+Rotating a collector's key invalidates its current key at once; the collector must then be reconfigured with the new key.
+
+### Uninstall Removes the Key
+
+A plain uninstall of the Windows agent, or of the Remote Collector, removes the agent's enrolled API key from the host. An upgrade keeps it. To reinstall on the same node after an uninstall, use a token with **Allow replacing an existing component**.
 
 ---
 
@@ -150,7 +160,7 @@ The **Agent** and **Collector** MSIs use different property names — they are s
 **Collector MSI:**
 
 ```cmd
-msiexec /i StratoraCollector-X.Y.Z.msi /qn SERVER_URL="https://stratora.example.com" ENROLLMENT_TOKEN="enroll_xxxxx"
+msiexec /i StratoraCollector-X.Y.Z.msi /qn SERVER_URL="https://stratora.halden.example" ENROLLMENT_TOKEN="enroll_xxxxx"
 ```
 
 Collector properties: `SERVER_URL`, `ENROLLMENT_TOKEN`, `COLLECTOR_NAME` (optional).
@@ -158,7 +168,7 @@ Collector properties: `SERVER_URL`, `ENROLLMENT_TOKEN`, `COLLECTOR_NAME` (option
 **Agent MSI:**
 
 ```cmd
-msiexec /i StratoraAgent-X.Y.Z.msi /qn SERVERURL="https://stratora.example.com" ENROLLTOKEN="enroll_xxxxx"
+msiexec /i StratoraAgent-X.Y.Z.msi /qn SERVERURL="https://stratora.halden.example" ENROLLTOKEN="enroll_xxxxx"
 ```
 
 Agent properties: `SERVERURL`, `ENROLLTOKEN`, `SITE` (optional). Note the lack of underscores — these match the historical Agent property names and differ from the Collector MSI.
@@ -185,12 +195,22 @@ Treat enrollment tokens like temporary passwords. Use short expiration windows, 
 
 ---
 
-## Component Statuses
+## Registered Components
 
-After enrollment, components move through these statuses:
+**Collection → Enrollment → Registered Components** lists every enrolled collector and agent, with its status and version. The **Version** column is shown by default, so you can check that every component was upgraded after a server upgrade.
+
+### Component Statuses
+
+The server decides each component's status by the same rule the Collectors page uses, so both pages always agree.
 
 | Status | Meaning |
 |--------|---------|
-| **Active** | Component is enrolled and communicating normally |
-| **Offline** | Component has missed heartbeats (network issue or service stopped) |
-| **Revoked** | Access has been manually revoked — all API calls rejected |
+| **Online** | Enrolled and checking in normally |
+| **Not checking in** | Has stopped checking in. For a collector whose Telegraf still delivers metrics, it is not called offline. |
+| **Offline** | Heartbeat and data have stopped |
+| **Pending approval** / **Not approved** | A collector or agent node waiting for approval, or rejected |
+| **Revoked** | Access has been revoked: all API calls are rejected |
+
+### Abandoned Installs
+
+A collector or agent that was approved more than 24 hours ago and either never checked in, or checked in only in the first 10 minutes after setup, shows an **Abandoned install?** badge, usually left behind by a failed or rolled-back install. Click **Revoke** next to it to clean it up. Until then it counts as offline.

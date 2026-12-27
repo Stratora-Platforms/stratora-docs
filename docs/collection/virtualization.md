@@ -109,6 +109,23 @@ The Hyper-V dashboard populates from the agent's data (hosts, VMs, clusters, mem
 
 ---
 
+## When data stops arriving
+
+Stratora does not show old hypervisor data as current. When reports stop, the views say so and the alerts that depend on them hold.
+
+- **vCenter**: a vCenter with no accepted inventory report for more than 15 minutes raises **Scraper Report Stale** for that vCenter, even while the same collector still reports other vCenters. The alert names the vCenter and its collector. A vCenter with no VMware API credential says so instead.
+- **Proxmox VE**: a cluster with no report for more than 5 minutes shows "No Proxmox VE data since *time*" with the reason, its quorum and hosts as no data, and its capacity as of the last report. Its cluster, HA, task, datastore, VM and snapshot alerts raise nothing new from old values, and an open alert stays open until a report arrives. A cluster or host with no report in 10 minutes raises Scraper Report Stale for it (critical at 30 minutes). When the polled host's corosync service is stopped, its view of the other members is not trusted, and they show as stale with the reason "corosync is not running".
+- **Hyper-V**: when the agent cannot read the host's Hyper-V data, the Guests card shows "Hyper-V data stale since *time*" with the reason, the VM, cluster and snapshot alerts give no verdict, and Scraper Report Stale fires for the host after 10 minutes. This needs the updated agent on your Hyper-V hosts.
+
+When a Proxmox VE cluster moves to another collector (for example after a site failover), its data keeps flowing; the new collector becomes the cluster's reporter, and the change is audited.
+
+Other notes:
+
+- An ESXi host's network numbers over SNMP count its physical NICs (vmnic) only, the same NICs vCenter's host total covers. Its Overview shows CPU and memory from vCenter's data for the host.
+- VM snapshots are collected for Hyper-V and Proxmox VE. For vSphere, the VM Snapshots panel says "vSphere snapshots are not collected yet".
+
+---
+
 ## vCenter management-plane node view
 
 Open the vCenter appliance node and its detail view shows the inventory the way vCenter sees it — the management plane, inside Stratora:
