@@ -17,12 +17,15 @@ During installation, Stratora generates a self-signed certificate so HTTPS works
 
 - **Algorithm**: ECDSA P-256
 - **Subject**: `Stratora Self-Signed`
-- **SANs**: `localhost`, the server hostname, and any configured external URL
+- **SANs**: `localhost`, the server hostname, and the server address set in the setup wizard's Server step
 - **TLS versions**: TLS 1.2 and TLS 1.3
 
 The self-signed certificate is suitable for initial setup and internal use. Browsers will show a certificate warning because it isn't signed by a trusted certificate authority.
 
 **Stratora renews its own self-signed certificate.** The backend checks it when it starts and once a day. When it has expired, expires within 30 days, is not valid yet, or doesn't match its key, Stratora renews it with the same host names plus the server's current ones, restarts the web server, and records the renewal in the audit log. Collectors and agents keep working without being enrolled again. Stratora only renews a certificate it created: it never replaces a certificate you uploaded or got from Let's Encrypt.
+
+- Saving the server address in the setup wizard reissues the self-signed certificate with that name added (the key is kept), so browsers no longer report a name mismatch for it.
+- A failed renewal is retried after 5 minutes, then at doubling intervals up to an hour, until it works.
 
 ---
 
@@ -48,6 +51,8 @@ Navigate to **Administration → SSL / TLS Certificates** to configure.
 Wildcard names (`*.example.com`) are refused with "wildcard certificates aren't supported on Windows". So is a name whose first label is a Windows device name (`con`, `prn`, `aux`, `nul`, `com1` to `com9`, `lpt1` to `lpt9`). Request a certificate for the server's own name.
 
 ![Let's Encrypt section — client-ready status, domain and email fields, HTTP-01 / DNS-01 challenge selector, Request Certificate button, and the Auto-Renewal toggle showing the next scheduled check and managed certificates list](/img/administration/ssl-tls-letsencrypt-section.png)
+
+The Let's Encrypt card starts on **DNS-01**, which works behind a firewall and for wildcard names. **HTTP-01** is one click away.
 
 ### HTTP-01 Challenge
 
@@ -75,7 +80,7 @@ A two-step process for any DNS provider:
 3. Click **Complete Challenge** — Stratora verifies the record and issues the certificate
 
 :::info
-Manual DNS-01 certificates must be renewed manually since the DNS record step requires human intervention. For automated renewal, use a supported DNS provider below.
+Manual DNS-01 certificates must be renewed manually since the DNS record step requires human intervention. The SSL page lists them with **(renew by hand)** and the days left, and the success message says the certificate does not renew automatically. The usual certificate-expiring alert still warns you before it expires. For automated renewal, use a supported DNS provider below.
 :::
 
 #### Automated DNS-01
@@ -145,7 +150,7 @@ Stratora configures a Windows Scheduled Task to check for certificate expiry and
 | Schedule | Daily between 3:00 AM and 7:00 AM (3:00 AM start with up to a 4-hour random delay to spread load on Let's Encrypt) |
 | Renewal threshold | 30 days before expiration |
 
-When the task runs, it checks if the current certificate expires within 30 days. If so, it re-issues the certificate using the same method that was used originally (HTTP-01 or automated DNS-01).
+When the task runs, it checks if the current certificate expires within 30 days. If so, it re-issues the certificate using the same method that was used originally (HTTP-01 or automated DNS-01). Manual DNS-01 certificates are not renewed by the task.
 
 You can enable or disable automatic renewal from the SSL / TLS settings page.
 
@@ -207,7 +212,7 @@ The SSL / TLS settings page displays the current certificate details:
 | Subject | Certificate common name |
 | Issuer | Who issued the certificate |
 | Valid From / To | Certificate validity period |
-| Days Until Expiry | Countdown with color-coded indicator (green > 30 days, yellow 8–30 days, red ≤ 7 days) |
+| Days Until Expiry | Countdown with a colour-coded indicator: yellow at 8–30 days, orange at 7 days or less |
 | SANs | Subject Alternative Names (domains and IPs covered) |
 | Self-Signed | Whether the certificate is self-signed |
 | Chain | Whether intermediate certificates are present |

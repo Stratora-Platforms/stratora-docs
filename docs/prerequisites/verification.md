@@ -73,6 +73,7 @@ Expected: HTTP 200 with a JSON body like this:
 ```json
 {
   "status": "healthy",
+  "reason": "",
   "service": "stratora-backend",
   "checks": {
     "postgres": { "status": "ok" },
@@ -84,15 +85,16 @@ Expected: HTTP 200 with a JSON body like this:
 }
 ```
 
-Any JSON answer from `/health` shows the host can reach the Stratora Server over HTTPS. The top-level `status` is one of:
+Any JSON answer from `/health` shows the host can reach the Stratora Server over HTTPS. The top-level `status` is one of four values, with a `reason` when it is not `healthy`:
 
 | `status` | HTTP code | Meaning |
 |---|---|---|
+| `starting` | 200 | The server has started and has not completed its first full alert evaluation yet. This lasts at most about a minute after a start. |
 | `healthy` | 200 | Every check is `ok`. |
-| `degraded` | 200 | The server is answering, but a check reports `warn` (for example, alert evaluation is late or VictoriaMetrics refused evaluator queries). The check's `detail` gives the reason. |
-| `unhealthy` | 503 | PostgreSQL or VictoriaMetrics cannot be reached, or VictoriaMetrics reports an error. |
+| `degraded` | 200 or 503 | The server runs, but a check is warning (200) or failing (503). Failing includes PostgreSQL or VictoriaMetrics being unreachable, and any state in which the alert engine runs but cannot raise or resolve alerts, for example while the server clock check pauses it. A first evaluation that does not complete within a minute of the start is a warning, with the reason `evaluation_not_completing`. |
+| `failed_to_start` | 503 | Start-up did not complete: no evaluation within a minute of the start, a start-up step that failed, or the database unreachable during start. |
 
-If you point an external monitor at `/health`, have it read `status` as well as the HTTP code, because `degraded` returns 200.
+If you point an external monitor at `/health`, have it read `status` and `reason` as well as the HTTP code, because `starting` and a warning-only `degraded` return 200. A monitor that reads only the HTTP code still sees 503 whenever the server cannot do its job.
 
 If it fails:
 

@@ -21,10 +21,12 @@ Navigate to **Administration > Diagnostics** in the sidebar. This page is visibl
 | **Server** | Version, build time, hostname, uptime, Go runtime info |
 | **Database** | Connectivity status, latency, connection pool stats, full applied migration history |
 | **VictoriaMetrics** | Connectivity status, latency, base URL |
-| **Collectors** | Total, online, stale, and offline counts. Stale count highlights in yellow with context when collectors haven't reported within 5 minutes. |
-| **Agents** | Total count and stale count. Highlights in yellow with last-seen context when agents haven't checked in within 5 minutes. |
+| **Collectors** | Total, online, not checking in, and offline counts. A non-zero **Not checking in** count is highlighted in yellow and says what it counts. |
+| **Agents** | Total count and stale count. A non-zero stale count is highlighted in yellow and says what it counts. |
 | **Alerts** | Total active alerts and breakdown by state |
 | **License** | Edition, active node count vs. limit with usage progress bar (green < 80%, yellow 80–94%, red ≥ 95%), trial status, expiry. |
+
+Collector and agent states come from the same server rule as the **Collectors** and **Registered Components** pages, so all three pages give the same answer for the same collector. A collector waiting for approval, or rejected, counts as offline.
 
 ## Downloading a Support Bundle
 

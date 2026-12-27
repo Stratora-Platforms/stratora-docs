@@ -48,12 +48,14 @@ Stratora ships with **built-in report templates** that cover common reporting ne
 
 | Type | Description |
 |------|-------------|
-| **Site Health** | Uptime, health scores, incidents, and trend analysis across your sites |
-| **Disk Capacity** | Storage usage trends per monitored node with projected full dates via linear regression |
-| **SSL Certificate Expiry** | Inventory of monitored certificates with days-until-expiry and renewal urgency |
+| **Site Health** | Uptime with coverage, health scores, incidents, and trend analysis across your sites. Also available as a **Monthly service report** |
+| **Disk Capacity** | Storage usage trends per volume with projected full dates |
+| **SSL Certificate Expiry** | Every certificate the HTTPS checks read, with days until expiry and renewal urgency |
 | **Alert Intelligence** | Alert volume, severity breakdown, top noisy nodes, time-to-acknowledge, time-to-resolve |
-| **Availability / SLA** | Per-site uptime percentage, downtime totals, incident count, MTTR, MTBF |
+| **Availability / SLA** | Per-site uptime with coverage, downtime totals, incident count, MTTR, MTBF |
 | **Top Offenders** | Top nodes ranked by CPU, memory, latency, and interface errors over the reporting period |
+
+The monthly service report, Alert Intelligence, SSL Certificate Expiry, Disk Capacity and Top Offenders reports open with a one-page executive summary. See [Executive Reports](./executive-reports.md).
 
 :::info
 All six report types are available as built-in templates and ship with Stratora. See [Report Templates](./report-templates.md) for the cadences each type covers out of the box, and create custom templates if you need different scope or time-range combinations.
@@ -74,4 +76,5 @@ Navigate to **Reports** in the sidebar to view your report templates, generate n
 - [Report Templates](./report-templates.md) — view built-in templates and create your own
 - [Generating Reports](./generating-reports.md) — run a report and download the PDF
 - [Site Health Report](./site-health-report.md) — understand what each section of the report contains
+- [Executive Reports](./executive-reports.md) — the executive summary pages and Report Branding
 - [Metrics Reference](./metrics-reference.md) — detailed definitions of every metric and how it's calculated

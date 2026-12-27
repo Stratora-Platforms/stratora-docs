@@ -8,7 +8,12 @@ title: Understanding the Site Health Report
 
 The **Site Health Report** provides a comprehensive view of infrastructure reliability over a defined period. It covers uptime, health scores, incident analysis, and trend data across your monitored sites — all formatted as a shareable PDF.
 
-This page explains what each section of the report contains and how to interpret the data.
+Site Health reports come in two layouts, chosen under **Layout** when you create or edit the report:
+
+- **Detailed site health report**: the sections below, chosen one by one.
+- **Monthly service report**: an executive summary and a page for each site that needs attention, over the last 30 days. See [Monthly Service Report](#monthly-service-report).
+
+This page explains what each part of the report contains and how to interpret the data. Every figure follows the rules in the [Metrics Reference](./metrics-reference.md), including [coverage](./metrics-reference.md#coverage): below 95% coverage a site's figures read **Insufficient data**.
 
 ---
 
@@ -21,11 +26,11 @@ The first page of the report presents a high-level overview of infrastructure he
 | Metric | Definition |
 |--------|-----------|
 | **Health Score** | The average percentage of non-maintenance nodes in a healthy state across the reporting period, calculated from hourly snapshots |
-| **Uptime** | The percentage of time each site was operational (not fully offline — at least one node was reachable) |
-| **Healthy Time** | The percentage of time **all** nodes at a site were in a healthy status simultaneously |
-| **Incidents** | The total number of transitions into offline status across all sites (with flap debounce applied) |
+| **Uptime** | The percentage of the monitored time each site was up (not offline), with its coverage |
+| **Healthy Time** | The percentage of the monitored time **all** nodes at a site were in a healthy status simultaneously |
+| **Incidents** | The total number of times a site went offline (with flap debounce applied), beside the number of monitoring gaps |
 
-The global values are averages across all included sites. Per-site breakdowns appear in later sections.
+The global values are weighted by monitored time over the sites with sufficient coverage, and the summary says how many sites had gaps or insufficient data. Per-site breakdowns appear in later sections.
 
 :::info
 **Uptime** and **Healthy Time** measure different things. A site can have 99.9% uptime (it was almost never fully offline) but only 85% healthy time (individual nodes had issues, though the site as a whole stayed up). Both metrics are important — uptime tracks availability, healthy time tracks full operational health.
@@ -46,9 +51,12 @@ The heatmap provides a visual timeline of site status over the reporting period.
 | **Green** | Healthy — all nodes operational |
 | **Yellow** | Degraded — one or more nodes have warning-level alerts |
 | **Orange** | Critical — one or more nodes have critical alerts |
-| **Red** | Offline — site is fully unreachable |
-| **Gray** | Maintenance — site is in a maintenance window |
-| **White** | No data — site had no monitored nodes during this interval |
+| **Red** | Offline — every node not in maintenance was offline |
+| **Purple** | Maintenance — site is in a maintenance window |
+| **Light gray, hatched** | No monitoring data — Stratora could not tell the site's state |
+| **Gray** | No nodes — the site had no monitored nodes during this interval |
+
+When an interval had more than one state, the cell shows the worst, so an hour that was both critical and offline shows offline. The legend has a separate key for No monitoring data and No nodes.
 
 The heatmap makes it easy to spot patterns — recurring degradation at specific times, prolonged outages, or the impact of maintenance windows.
 
@@ -65,8 +73,8 @@ For each site, the report shows:
 | Column | Description |
 |--------|-------------|
 | **Site** | Site name |
-| **Uptime %** | Percentage of time the site was not fully offline |
-| **Healthy Time %** | Percentage of time all nodes were healthy |
+| **Uptime %** | Percentage of the monitored time the site was not offline, with its coverage |
+| **Healthy Time %** | Percentage of the monitored time all nodes were healthy |
 | **Downtime** | Total duration the site was fully offline |
 | **Degraded Time** | Total duration one or more nodes were in a non-healthy state |
 
@@ -83,7 +91,7 @@ For each site:
 | Column | Description |
 |--------|-------------|
 | **Site** | Site name |
-| **Incidents** | Number of offline transitions (after flap debounce) |
+| **Incidents** | Number of times the site went offline (after flap debounce) |
 | **Total Downtime** | Cumulative offline duration |
 | **MTTR** | Mean time to recover — average duration from incident start to resolution |
 | **Longest Incident** | Duration of the single longest offline event |
@@ -94,7 +102,9 @@ A high incident count with low MTTR may indicate brief, recurring issues (e.g., 
 
 ### Flap Debounce
 
-To avoid inflating incident counts, Stratora applies a **2-hour debounce window**. If a site transitions from offline back to online and then offline again within 2 hours, it is counted as a single incident rather than multiple separate events.
+To avoid inflating incident counts, recovery needs **two up samples in a row**. A single up hour between offline hours is counted as part of the same incident rather than as separate events.
+
+Outages that include time with no monitoring data say so. An outage whose end or start Stratora could not see is marked **not observed**, and it is not used for MTTR or the longest outage.
 
 ---
 
@@ -134,7 +144,7 @@ This section helps you answer the question: "Are things getting better or worse?
 
 ## Cross-Site Comparison
 
-The final section ranks all included sites by reliability, giving you a quick view of your best and worst-performing locations.
+This section ranks all included sites by reliability, giving you a quick view of your best and worst-performing locations.
 
 | Column | Description |
 |--------|-------------|
@@ -150,3 +160,30 @@ Use the cross-site comparison in client-facing reports to highlight strong-perfo
 :::
 
 ![Site Health Report — cross-site comparison table ranking sites by uptime, healthy time, and incidents](/img/monitoring/reports/report-cross-site-comparison.png)
+
+---
+
+## Monthly Service Report
+
+The **Monthly service report** layout covers the last 30 days. It is written for readers outside IT, such as a customer or management.
+
+### Page 1: executive summary
+
+- Site reachability, with its coverage, in plain language.
+- The outages and the average outage length (from the first offline sample to recovery).
+- Certificates expiring within 30 days.
+- Daily site reachability and the time each site was unreachable.
+- A **What needs attention** list.
+- The monitoring coverage.
+
+A comparison with the previous 30 days is printed only when that period was measured with the same rules and has at least 95% coverage.
+
+### Site appendix
+
+Each site with outages, monitoring gaps or devices needing a look gets its own page, with its outage log, the alerts raised during its outages and its devices' status now.
+
+### Branding
+
+The report prints the customer name ("Prepared for …") and logo set under [Settings > Report Branding](../../administration/settings.md#report-branding) on its first page and in the footer of every page. With none set, it prints no "Prepared for" line and no logo space.
+
+See also [Executive Reports](./executive-reports.md) for the executive summary pages of the other report types.

@@ -66,9 +66,9 @@ Then open a browser at `https://your-server-hostname` and sign in as `admin` wit
 > - See alerts on the Alerts page as soon as built-in alert rules fire
 > - Go from zero to full infrastructure visibility — without manual configuration
 
-On first login, the Setup Wizard opens automatically. It guides you through 10 steps — most of which Stratora completes automatically on your behalf. By the end, your network is discovered, devices are imported with templates pre-assigned, dashboards are live, and the built-in alert rules are evaluating. Notifications (email, Teams, Slack, SMS or voice) start once you assign an escalation team to each alert you want them for; see [After Setup](#turn-on-notifications).
+On a fresh install, the Setup Wizard opens by itself once, right after you set your password. It guides you through 10 steps — most of which Stratora completes automatically on your behalf. By the end, your network is discovered, devices are imported with templates pre-assigned, dashboards are live, and the built-in alert rules are evaluating. Notifications (email, Teams, Slack, SMS or voice) start once you assign an escalation team to each alert you want them for; see [After Setup](#turn-on-notifications).
 
-The wizard is re-runnable and additive. You can close it at any time (your progress is saved), and relaunch it from the Home page. Running it again won't duplicate existing configuration — it detects what's already set up and lets you add more.
+The wizard is re-runnable and additive. You can close it at any time (your progress is saved), and relaunch it from the Home page. On an upgraded server it never opens by itself; use the banner on Home to start or continue it. Running it again won't duplicate existing configuration — it detects what's already set up and lets you add more.
 
 ### Step 1: Welcome
 
@@ -92,12 +92,16 @@ The device headroom bar shows how many of your licensed slots are in use. Node l
 
 ![Setup Wizard — Step 3: Server](/img/wizard/SCR-20260412-njfd.png)
 
-Set the FQDN your users will use to reach Stratora. This must match a DNS A record pointing to the server — Stratora validates the DNS resolution live and confirms it matches the server's IP.
+Enter the **Server Address**: the FQDN your users will use to reach Stratora, for example `monitor.halden.example`. It should match a DNS record pointing to this server. Stratora checks the name as you type and says whether it resolves to this server. The check is advice: if the name doesn't resolve, or resolves to another address, you can still continue.
+
+This address is the one Stratora uses everywhere: links in email, Slack and Teams notifications, and Twilio SMS replies. If you use Twilio SMS replies, update the webhook URL in the Twilio console after you change it.
 
 **Certificate options:**
-- **DNS-01** *(Recommended)* — Automated Let's Encrypt certificate via DNS verification. Select your DNS provider (Cloudflare, Route 53, GoDaddy, and Namecheap supported), enter your API token and Let's Encrypt email, then click Issue Certificate.
+- **DNS-01** *(selected by default)* — Automated Let's Encrypt certificate via DNS verification. Works behind a firewall. Select your DNS provider, enter its credentials and your Let's Encrypt email, then click **Issue Certificate**. See [SSL/TLS Certificates](/docs/administration/ssl-tls-certificates) for the providers.
 - **HTTP-01** — Let's Encrypt via HTTP challenge on port 80. Requires port 80 to be reachable from the internet.
-- **Self-Signed** — Generates a self-signed certificate immediately. Browsers will show a warning. You can upgrade to a trusted certificate later in Settings → SSL Certificate.
+- **Self-Signed** — Keeps the self-signed certificate created at install, and adds the server address to it. Browsers still warn, because it is not from a trusted certificate authority. You can move to a trusted certificate later on the SSL/TLS Certificates page.
+
+If issuing a Let's Encrypt certificate fails, **Use self-signed and continue** lets you finish the wizard and try again later.
 
 ### Step 4: Sites
 
@@ -105,8 +109,8 @@ Set the FQDN your users will use to reach Stratora. This must match a DNS A reco
 
 Sites represent your physical locations — data centers, branch offices, factory floors, or client environments. Every monitored device belongs to a site.
 
-1. Enter a **Site Name** (e.g., "HQ Data Center", "Boca Raton Office")
-2. Optionally add an **Address** for geographic mapping
+1. Enter a **Site Name** (e.g., "US-NYC-01", "DE-FRA-01")
+2. Add a **location**: look up the address, click the map or enter coordinates. Or tick **Don't show on maps** for a site that should not appear on world maps.
 3. Click **Add** to create the site
 4. Create at least one site to continue (you can add more later)
 
@@ -134,7 +138,7 @@ This step is skippable if you plan to monitor agent-based devices only.
 
 Deploy Stratora agents to Windows and Linux servers for deep OS-level monitoring (CPU, memory, disk, services, processes).
 
-1. Click **Generate Token** to create an enrollment token
+1. Click **Generate Enrollment Token** to create an enrollment token (or **Reveal** / **New** when one exists). Only users who can manage enrollment tokens, that is administrators, see these buttons; others are asked to get a token from an administrator
 2. Optionally select a **Site** to auto-assign enrolled agents
 3. Follow the on-screen instructions — the wizard generates the install commands for you and provides direct download links for the installer packages
 4. Deploy to your servers using the provided commands, or distribute the installers via GPO, SCCM, Intune, Ansible, or any other deployment tool
@@ -151,10 +155,10 @@ Deploy Stratora agents to Windows and Linux servers for deep OS-level monitoring
 
 Define the IP ranges to scan. Stratora will do the rest — scanning every address, identifying live hosts, and classifying devices automatically. These are used for discovery scanning and IPAM tracking.
 
-1. Enter a **CIDR** (e.g., `10.40.0.0/24`)
+1. Enter a **CIDR** (e.g., `10.41.10.0/24`)
 2. Assign a **Site**
-3. Optionally add a **Name**, **Gateway**, and **VLAN ID**
-4. Click **Add**
+3. Optionally add a **Name / Description**, **Gateway**, and **VLAN ID**
+4. Click **Add Subnet**
 
 Add all subnets you want to scan. The discovery step will use these as scan targets.
 
@@ -166,7 +170,9 @@ This step is skippable if you only plan to monitor agent-based devices.
 
 This is where Stratora scans your network and finds devices automatically.
 
-**Configure:** Your subnets from Step 7 and credentials from Step 5 are pre-selected. Adjust if needed, then click **Start Scan**. Stratora handles everything from here.
+**Configure:** Your subnets from Step 7 are pre-selected, and so are the SNMP credentials set as the default for scans. Adjust if needed, then click **Start Scan**. Stratora handles everything from here. Without SNMP credentials, devices are discovered by ping and open ports only.
+
+The scan runs on the server's own collector (see [Discovery](/docs/collection/discovery)).
 
 **Scan:** Stratora scans all IP addresses in your selected subnets using ICMP ping, TCP port probing, and SNMP queries. Devices appear in the results table as they're discovered. Within under a minute, discovered devices begin appearing in real time as the scan progresses. The scan typically takes 5–10 minutes for a few /24 subnets.
 
@@ -179,7 +185,11 @@ Each discovered device is classified automatically:
 
 ![Setup Wizard — Step 8: Discovery (Import)](/img/wizard/SCR-20260412-nlpb.png)
 
-**Import:** Review the results. Devices are pre-selected based on confidence level. Click **Import Devices** to add them to monitoring. Imported devices are immediately assigned monitoring templates, dashboards, and default alert rules based on their device type — no manual configuration required.
+**Import:** Review the results. Devices are pre-selected based on confidence level. Click **Import Devices to Monitoring** to add them. Imported devices are immediately assigned monitoring templates, dashboards, and default alert rules based on their device type — no manual configuration required.
+
+- **Hypervisors.** Proxmox VE and VMware vCenter are monitored over their API. Select or create the API credential for each one and validate it before you import.
+- **Windows and Linux servers** found by the scan need the Stratora Agent; the step says how many and points you to the Agents step.
+- **The Stratora server's own address** is marked and cannot be imported as a device: the server already monitors itself through its own agent.
 
 This step is skippable if you prefer to add devices manually.
 
@@ -187,7 +197,7 @@ This step is skippable if you prefer to add devices manually.
 
 ![Setup Wizard — Step 9: Alerts & Contacts](/img/wizard/SCR-20260412-nlsa.png)
 
-Start by adding your notification contacts — the people who should receive alerts when something goes wrong. Enter a **Name**, **Email**, and optionally a **Phone** number for each contact. You can add contacts individually with **Add Contact**, use a **Template**, or bulk-import via **Import CSV**.
+Start by adding your notification contacts — the people who should receive alerts when something goes wrong. Enter a **Name**, **Email**, and optionally a **Phone** number (in international format) for each contact; the phone number is used for SMS and voice calls. You can add contacts individually with **Add Contact**, use a **Template**, or bulk-import via **Import CSV**.
 
 Once your contacts are added, click **Continue to Escalation Team** to open the escalation team builder:
 
@@ -199,7 +209,7 @@ Once your contacts are added, click **Continue to Escalation Team** to open the 
 - **On-Call Rotation** — Notifications route to whoever is currently on-call. Define your rotation roster (team members in order), rotation period (e.g., 7 days), and handoff time.
 
 **Notification Steps:** Configure escalation tiers:
-- **Step 1 (Immediate):** Notify via email, Slack, Teams, or webhook
+- **Step 1 (Immediate):** Notify via email, SMS, voice call, Slack, Teams, or webhook. A channel can go to the contacts you select alone; you don't need to type extra addresses. A contact without that channel's destination (for example no phone number for SMS) is skipped
 - **Step 2 (after delay):** Escalate to additional contacts if unacknowledged
 - Add as many steps as needed
 
@@ -221,7 +231,11 @@ This step creates the team but does not assign it to any alert. The built-in ale
 
 ![Setup Wizard — Step 10: Summary](/img/wizard/SCR-20260412-nluq.png)
 
-The summary shows your configured environment at a glance: sites, credentials, subnets, monitored devices, and alert rules. If you skipped any steps, a **Complete Later** section lists them with direct links to the relevant settings pages where you can finish configuration at any time. Click **Go to Dashboard** — your infrastructure is now live.
+The summary shows your configured environment at a glance: sites, credentials, subnets, monitored devices, and alert rules. If you skipped any steps, it lists them with links to the pages where you can finish them at any time.
+
+**Root devices.** For each site the wizard created, the summary offers **Configure Root Devices**. Root devices are the firewalls, routers and WAN gateways that Stratora uses to tell whether a site is reachable. With them set, a site-wide outage raises one **Site Unreachable** alert instead of one alert per device. A site needs at least 2 devices first; until then the summary says **Add devices first (at least 2)**. You can also set root devices later in the site's Edit dialog. Site Unreachable is on for new installs and, like every alert, notifies only once an escalation team is assigned to it.
+
+Click **Go to Dashboard** — your infrastructure is now live.
 
 ## After Setup
 
@@ -233,12 +247,7 @@ The built-in alert rules are enabled, and their alerts appear on the **Alerts** 
 
 ### Home Dashboard
 
-Your Home page now shows the **Infrastructure Brief** — a triage-oriented overview with:
-
-- **Health Score** trending across your environment
-- **Critical Impact** alerts requiring immediate attention
-- **Resource Risk** warnings (disk space, CPU, memory trends)
-- **Recommended Actions** — deterministic suggestions based on your environment state
+Your [Home page](/docs/monitoring/home) now shows your environment at a glance: the health score and a world map of your sites, infrastructure counters, a **Needs Attention** card with active alerts and recommended actions, node status, sites, and the resources over their alert thresholds.
 
 ### Site Dashboards
 
