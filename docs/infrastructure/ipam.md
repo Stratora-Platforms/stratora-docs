@@ -63,7 +63,7 @@ Lists all supernets with their associated site and the count of child subnets. C
 
 ### Subnets Tab
 
-Lists all subnets with utilization bars showing how much of the address space is tracked. The utilization bar is color-coded:
+Lists all subnets with utilization bars showing how much of the address space is used. The utilization bar is color-coded:
 
 - **Green** (0–70%) — healthy utilization
 - **Yellow** (70–85%) — approaching capacity
@@ -73,7 +73,7 @@ Click a subnet to drill into its address list, DHCP ranges, and utilization deta
 
 ![IPAM Subnets tab — list view showing CIDR, name, site assignment, utilization bar, and per-subnet IP counts](/img/infrastructure/ipam-subnets-list.png)
 
-Clicking a subnet opens its detail view with the address list, DHCP ranges, and utilization breakdown.
+Clicking a subnet opens its detail view with the address list, DHCP ranges, and utilization breakdown. The header shows the subnet's last scan and **Scanned from**: the collector that ran it (or **Server** for the server's own collector), with when it finished.
 
 ![IPAM subnet detail — address list for the selected subnet with per-address status, hostname, MAC address, and last-seen timestamp](/img/infrastructure/ipam-subnet-detail.png)
 
@@ -94,8 +94,10 @@ Click the edit icon on any row to open the address detail surface, where you can
 Stratora calculates subnet utilization as:
 
 ```
-utilization = (tracked addresses / usable addresses) × 100
+utilization = (used addresses / usable addresses) × 100
 ```
+
+**Used** means active plus reserved addresses. Inactive scan records are not counted. The Utilization card, the ">85% Utilized" card, each subnet's IP count and bar, and the subnets listed under a supernet all use this same count. Licence usage is separate: only monitored nodes count, never IPAM addresses.
 
 **Usable addresses** is the total host count for the prefix minus the network and broadcast addresses. For example, a `/24` has 254 usable addresses.
 
@@ -141,7 +143,7 @@ A subnet can have multiple DHCP ranges. Addresses that fall within a defined ran
 
 Each address record can store a **MAC address**. MAC data is populated through:
 
-- Discovery scans: a device that answers SNMP reports its own MAC address, and for hosts on the same network segment as the Stratora server, the MAC is taken from the server's ARP cache. Hosts behind a router that do not answer SNMP are recorded without a MAC address.
+- Discovery scans: a device that answers SNMP reports its own MAC address, and for hosts on the same network segment as the collector that runs the scan, the MAC is taken from that collector host's ARP cache. Hosts behind a router that do not answer SNMP are recorded without a MAC address.
 - Manual entry for statically assigned devices
 
 MAC addresses help identify which physical device holds an IP, which is useful when troubleshooting IP conflicts. IPAM stores only the latest MAC address for each IP: a scan that finds a MAC replaces the stored one, and no history of earlier MAC addresses is kept.

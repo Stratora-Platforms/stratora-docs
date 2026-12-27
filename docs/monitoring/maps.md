@@ -77,7 +77,7 @@ Each device node on the map is linked to a monitored node. The node's border col
 - **Red** — offline
 - **Purple** — maintenance
 - **Blue** — discovering
-- **Grey** — unknown: the device has no status data yet. It is never shown as healthy.
+- **Grey** — unknown, or no data: the device has no fresh status data. It is never shown as healthy.
 
 Hover over a device to see a card with its status and the fields the Nodes page can show, such as IP address, uptime, response time, last seen, model and OS. Click a device to open the node side panel over the map, with its status, alerts, links and events; **Open node page** in the panel goes to the node's detail page. In the builder (edit mode) a click still opens the node page. See [Facility Maps](./facility-maps.md#the-node-side-panel-elsewhere).
 
@@ -95,14 +95,31 @@ Use zones to represent functional areas of your network — server rooms, VLANs,
 
 ### Connections
 
-Connections represent links between devices. They support:
+Connections represent links between devices. Select a link in the builder to set:
 
-- **Interface assignment** — associate each end of a connection with a specific network interface (auto-discovered from metrics)
-- **Line styles** — solid, dashed, or dotted
+- **Interface assignment** — bind each end of a connection to a specific network interface (auto-discovered from metrics). The link stores the interface's index as well as its name, so it still matches after the interface is renamed
+- **Dash** — solid, dashed or dotted
+- **Arrows** — none, at the end, or at both ends
+- **Animation** — none, **flow** (moves from source to target; stops while the link is down or its state is unknown) or **status** (moves only while the interface is up)
+- **Show utilization** — the link turns to the warning colour from 70% load and the critical colour from 85%, the animation speeds up with load, and the hover card shows the in and out load of each end (from SNMP interface counters)
 - **Edge types** — straight, bezier curve, smooth step, or step
 - **Bend points** — add manual bend points for cleaner routing (Alt+Click to add, double-click to remove)
-- **Utilization display** — optionally show live throughput on the connection
-- **Status coloring** — connections change color when an interface has errors or is down
+
+These options are kept on save and shown in the builder, the map view and dashboard topology panels. Animation stops when your system asks for reduced motion, and on maps with more than 150 animated links.
+
+#### Link colours
+
+A link's colour is not a status, except where Stratora draws one:
+
+| Link | Drawn |
+|------|-------|
+| Bound to an interface, interface up | In its own colour: green unless you pick another |
+| Bound, interface down | Red |
+| Bound, interface administratively down (shut on purpose) | Amber |
+| Bound, state unknown or not loaded yet | Faded gray, whatever its own colour, so it never looks up |
+| Not bound to an interface | Gray by default, because its state is not known |
+
+Because red, amber, yellow and orange mean down, admin down and the utilization levels, the colour presets leave them out, and the colour field does not accept the down red or the admin-down amber. Binding an interface to a gray link turns it green; unbinding a green link turns it back to gray. A colour you picked yourself is never changed.
 
 ### Highlighting devices with a link
 
@@ -112,6 +129,8 @@ Add `?focus=<node ID>` to a site's Topology tab address or a topology map's addr
 
 - **Edit mode** (builder) — full drag-and-drop, element creation, connection drawing, property editing, save controls
 - **View mode** — read-only diagram with pan/zoom, hover tooltips, and click-to-navigate
+
+If you leave the builder with unsaved changes, **Back** asks before discarding them. Undoing back to the saved map counts as no changes.
 
 ---
 
@@ -127,7 +146,7 @@ You can place four kinds of pins on a world map:
 
 | Link Type | Navigates To | Health Color Source |
 |-----------|-------------|---------------------|
-| **Site** | Site detail page | Aggregated reachability of all nodes at the site |
+| **Site** | Site detail page | The site's status, as on the Sites page |
 | **Network Map** | Network map view | Health of devices placed on that map |
 | **World Map** | Another world map | Worst-state rollup from the linked map (hierarchical) |
 | **Dashboard** | Site dashboard | Reachability of the dashboard's associated site |
@@ -138,16 +157,18 @@ The Dashboard link type only shows auto-generated site dashboards — dashboards
 
 ### Health Status
 
-Pin colors reflect real-time health based on node reachability:
+A site pin shows the site's status, the same as the Sites page (see [Site Health](../infrastructure/sites.md#site-health)). The pin's tooltip names the status.
 
 | Color | Meaning |
 |-------|---------|
-| **Green** | All nodes online |
-| **Yellow** | Some nodes degraded |
-| **Orange** | Critical alerts |
-| **Red** | Nodes offline |
+| **Green** | Healthy |
+| **Yellow** | Degraded |
+| **Orange** | Critical, or a confirmed outage while the other devices have no data |
+| **Red** | Offline: every node not in maintenance is down. The pin pulses |
 | **Purple** | In maintenance |
-| **Gray** | Unknown or no nodes |
+| **Gray** | Unknown, no nodes, no monitoring data, or partly reporting |
+
+The map header counts the sites in each state, including the no-data and partly reporting sites.
 
 ### Building a World Map
 

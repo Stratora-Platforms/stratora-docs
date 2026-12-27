@@ -10,7 +10,7 @@ Stratora can forward **every event it records** — sign-ins and configuration c
 
 Every event carries a stable event type, a category, and a meaningful syslog severity — the complete list is the [**Event catalog**](./event-catalog.md). Events ship via UDP, TCP, or TCP+TLS using the RFC 5424 (modern) or RFC 3164 (legacy/BSD) wire format. Each destination is independent — a slow or failing destination does not block events to a healthy one — and each can be **filtered** to only the categories and severities you care about.
 
-Delivery is **at-least-once and durable**: events are staged in a transactional outbox and forwarded from a persisted per-destination position, so a backend restart or a receiver outage does not lose events. Receivers de-duplicate on the event ID (see [Delivery and reliability](#delivery-and-reliability)).
+Events are staged in a transactional outbox and forwarded from a saved per-destination position. Over **TCP or TCP+TLS**, events that cannot be sent wait in the backlog through a backend restart or a receiver outage, and are sent when the receiver returns, for up to 7 days. Delivery is at-least-once: receivers de-duplicate on the event ID. Over **UDP**, delivery is not confirmed. See [Delivery and reliability](#delivery-and-reliability).
 
 ---
 
@@ -88,10 +88,13 @@ If any enabled destination enters the **Failing** state, an admin-only banner ap
 
 ## Delivery and reliability
 
-- **At-least-once, durable.** Every event is written to a transactional outbox in the **same database transaction** as the action that caused it, then forwarded to each destination from a persisted position (cursor). A backend restart, a receiver outage, or a crash mid-backlog does not lose events — forwarding resumes from where each destination left off.
+- **Saved before it is sent.** Every event is written to a transactional outbox in the **same database transaction** as the action that caused it, then forwarded to each destination from a saved position (cursor). After a backend restart or a crash mid-backlog, forwarding resumes from where each destination left off.
+- **TCP and TCP+TLS: failures are detected and retried.** A failed connection or write is retried (see below). While the receiver is unreachable, events wait in the backlog and are sent when it returns.
+- **UDP: delivery is not confirmed.** UDP has no acknowledgement, so a send counts as successful once the Stratora server has written it to the network, whether or not the receiver got it. Events sent while the receiver is down are lost, and the destination's **Healthy** status and the Test Connection result cannot show that the receiver got them. Use **TCP+TLS** (or TCP) where the SIEM copy is a compliance record.
 - **De-duplicate on event ID.** Because delivery is at-least-once, a destination may occasionally receive the same event twice (for example, if Stratora restarts between sending an event and recording that it was sent). Every event carries a unique `event_id` in its MSG (as `event_id=…`); configure your SIEM to de-duplicate on it.
 - **Per-destination isolation.** Each destination forwards from its own cursor on its own schedule. A failing or filtered destination cannot block, slow, or starve events to another.
-- **Retry with backoff.** A failed send is retried with exponential backoff (1, 2, 4, 8, 16, 32, 60 seconds, capped at 7 attempts) before the message is dropped and counted; the cursor only advances past an event once it is sent (or intentionally filtered).
+- **Retry with backoff, no attempt limit.** A failed send (including a failed connection) is retried with exponential backoff (1, 2, 4, 8, 16, 32 seconds, then every 60 seconds) until it succeeds. The cursor only advances past an event once it is sent (or intentionally filtered), so later events for that destination wait behind it.
+- **Events older than 7 days are dropped.** An event still unsent 7 days after it was created is dropped and counted in `events_dropped_total`, so a receiver that stays unreachable cannot hold the backlog forever. An event that cannot be encoded is also skipped and counted there.
 - **Backlog lag is visible.** The destinations list shows a **Lag** column — the number of events a destination has not yet forwarded, and the age of the oldest unsent one. In steady state this is `0`; a persistent non-zero lag means the receiver is unreachable or slow.
 - **Filtered events are not failures.** An event a destination filters out (by category or severity) is skipped and its cursor advances — it is **not** counted as a dropped event, and it never contributes to lag.
 - **New and re-enabled destinations start at "now".** A destination begins forwarding from the current head of the stream; it does not replay history from before it was created or re-enabled.

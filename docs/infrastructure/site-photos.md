@@ -24,9 +24,7 @@ Navigate to a site and click the **Photos** tab.
 - Supported formats: JPEG, PNG, WEBP
 - File type is validated by content, not extension
 
-:::note Known issue: viewers see the upload area
-A user with the Viewer role sees the upload area on a site's **Photos** tab. The server refuses the upload: viewers cannot add photos.
-:::
+Uploading, editing captions, reordering and deleting need permission to manage sites. Other users see the photos only: the upload area and the edit and delete buttons are not shown to them.
 
 ## Managing Photos
 
