@@ -71,7 +71,7 @@ Stratora ships with a wide range of panel types, each designed for a specific ki
 | Panel | Description |
 |-------|-------------|
 | **Table** | Tabular data with sorting, filtering, and configurable columns |
-| **Port Grid** | Interactive switch port visualization with real-time status and PoE indicators — shows all ports in a physical layout |
+| **Port Grid** | Interactive switch port visualization with real-time status — shows all ports in a physical layout |
 | **Interface Throughput Grid** | Per-interface throughput visualization across all interfaces on a device |
 | **Top by Response Time** | Ranked list of nodes by response time — useful for identifying slow devices |
 | **Incidents Table** | Alert and incident history for the scoped nodes |

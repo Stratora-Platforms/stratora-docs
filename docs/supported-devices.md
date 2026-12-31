@@ -34,7 +34,7 @@ The level shown in the matrix is the highest level reached by any of the device'
 
 ## A note on environmental alerting
 
-Environmental alerting (temperature, fan, PSU) is available on the **Server BMC** templates (Dell iDRAC, HPE iLO) — polled out-of-band from the server's management controller — and on the QNAP and Synology NAS templates. Room temperature and humidity alerting is available on the **Environmental sensor** templates, and power alerting (on battery, battery low, runtime, overload) on the **UPS** and **PDU** templates. It is **not** available on network-device templates (switches, routers, firewalls, access points): some of those templates collect sensor readings (listed under Features at a different level), but no built-in alert uses them.
+Environmental alerting (temperature, fan, PSU) is available on the **Server BMC** templates (Dell iDRAC, HPE iLO) — polled out-of-band from the server's management controller — and on the Synology NAS template; the QNAP NAS template alerts on temperature and a stopped fan, not on a power supply fault. Room temperature and humidity alerting is available on the **Environmental sensor** templates, and power alerting (on battery, battery low, runtime, overload) on the **UPS** and **PDU** templates. It is **not** available on network-device templates (switches, routers, firewalls, access points): some of those templates collect sensor readings (listed under Features at a different level), but no built-in alert uses them.
 
 ## Device matrix
 
@@ -101,7 +101,7 @@ Some devices have features that sit at a different level from the device's row a
 | Synology DiskStation | CPU, disk temperature and status, environmental sensors, fan status, memory, power status, RAID / volume status, volume I/O, storage I/O | **Code only** ¹ |
 | Dell iDRAC | Temperature and fan status; discovery fingerprint | **Code only** |
 | HPE iLO | Physical drive status, system information | **Simulated** |
-| VMware ESXi | CPU, memory, storage, VM metrics | **Code only** ¹ |
+| VMware ESXi | CPU count (usage comes from vCenter Server), memory, storage, VM metrics | **Code only** ¹ |
 | VMware vCenter Server | Cluster metrics | **Code only** |
 | VMware vCenter Server | Datastore metrics, host metrics, VM metrics | **Code only** ¹ |
 
@@ -135,7 +135,7 @@ The cross-platform **VM Unexpectedly Off** alert applies to all three platforms.
 
 ### VMware vSphere
 
-**Validation:** **Real-world validated** for the vCenter API connection (sign-in and the inventory of hosts, VMs and datastores) and for ESXi interfaces and identity over SNMP. The individual metric families (host, VM, cluster and datastore metrics; ESXi CPU and memory) are **Code only**; see [Features at a different level](#features-at-a-different-level).
+**Validation:** **Real-world validated** for the vCenter API connection (sign-in and the inventory of hosts, VMs and datastores) and for ESXi interfaces and identity over SNMP. The individual metric families (host, VM, cluster and datastore metrics; ESXi CPU count and memory) are **Code only**; see [Features at a different level](#features-at-a-different-level).
 
 - **Connection.** A Stratora Collector connects to vCenter Server over HTTPS with a vCenter user name and password. Performance counters are read through the vSphere API every 5 minutes, and the inventory of hosts, VMs and datastores through the vCenter REST API every 5 minutes. Each ESXi host is also added as its own node and polled over SNMP (v2c or v3): host and VM alerts are attributed to that node, and memory overcommit needs it.
 - **Versions.** vCenter Server 7.0 Update 2 or later, which provides the vCenter REST API (`/api`) that Stratora uses. A standalone ESXi host without vCenter is monitored over SNMP only, with no VM inventory and no performance counters.
