@@ -175,6 +175,7 @@ Collectors and agents always verify the server's certificate, and this cannot be
 
 - **Run the Setup Wizard.** See [Getting Started](/docs/getting-started#setup-wizard).
 - **Deploy collectors and agents.** See [Remote Collector](./remote-collector.md), [Windows Agent](./windows-agent.md) and [Linux Agent](./linux-agent.md).
+- **Use Stratora from another computer.** Open it in the browser of your own workstation. As on any server, do not browse the web or read e-mail on the Stratora server itself.
 - **After each later upgrade**, the first administrator to open Stratora is taken to a page that checks the upgrade, and then sees a reminder to upgrade every collector and agent. See [Upgrading Stratora](/docs/administration/upgrading-stratora).
 
 ---
