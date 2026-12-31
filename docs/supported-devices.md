@@ -93,17 +93,15 @@ Some devices have features that sit at a different level from the device's row a
 | Device | Feature | Validation |
 |---|---|---|
 | Arista DCS Series | Environmental sensors, routing protocol state (BGP / OSPF), spanning tree | **Code only** |
-| Cisco Catalyst | Environmental sensors | **Code only** |
 | Cisco Nexus (NX-OS) | Memory | **Code only** |
-| Cisco SG300 | PoE | **Code only** |
 | Cisco IOS-XE | CPU, memory, routing protocol state (BGP / OSPF) | **Code only** |
 | Fortinet FortiGate | IPsec VPN tunnels | **Code only** |
 | QNAP NAS | Memory | **Code only** |
-| QNAP NAS | CPU, disk temperature and status, environmental sensors, fan status, power status, RAID / volume status | **Code only** ¹ |
+| QNAP NAS | CPU, disk temperature and status, environmental sensors, fan status, RAID / volume status | **Code only** ¹ |
 | Synology DiskStation | CPU, disk temperature and status, environmental sensors, fan status, memory, power status, RAID / volume status, volume I/O, storage I/O | **Code only** ¹ |
 | Dell iDRAC | Temperature and fan status; discovery fingerprint | **Code only** |
 | HPE iLO | Physical drive status, system information | **Simulated** |
-| VMware ESXi | CPU, hardware inventory, memory, hardware sensors, storage, VM metrics | **Code only** ¹ |
+| VMware ESXi | CPU, memory, storage, VM metrics | **Code only** ¹ |
 | VMware vCenter Server | Cluster metrics | **Code only** |
 | VMware vCenter Server | Datastore metrics, host metrics, VM metrics | **Code only** ¹ |
 
@@ -137,7 +135,7 @@ The cross-platform **VM Unexpectedly Off** alert applies to all three platforms.
 
 ### VMware vSphere
 
-**Validation:** **Real-world validated** for the vCenter API connection (sign-in and the inventory of hosts, VMs and datastores) and for ESXi interfaces and identity over SNMP. The individual metric families (host, VM, cluster and datastore metrics; ESXi CPU, memory and sensors) are **Code only**; see [Features at a different level](#features-at-a-different-level).
+**Validation:** **Real-world validated** for the vCenter API connection (sign-in and the inventory of hosts, VMs and datastores) and for ESXi interfaces and identity over SNMP. The individual metric families (host, VM, cluster and datastore metrics; ESXi CPU and memory) are **Code only**; see [Features at a different level](#features-at-a-different-level).
 
 - **Connection.** A Stratora Collector connects to vCenter Server over HTTPS with a vCenter user name and password. Performance counters are read through the vSphere API every 5 minutes, and the inventory of hosts, VMs and datastores through the vCenter REST API every 5 minutes. Each ESXi host is also added as its own node and polled over SNMP (v2c or v3): host and VM alerts are attributed to that node, and memory overcommit needs it.
 - **Versions.** vCenter Server 7.0 Update 2 or later, which provides the vCenter REST API (`/api`) that Stratora uses. A standalone ESXi host without vCenter is monitored over SNMP only, with no VM inventory and no performance counters.
