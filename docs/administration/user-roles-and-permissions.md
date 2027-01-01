@@ -53,15 +53,16 @@ Read-only access to monitoring data. Viewers can see dashboards, node status, al
 | Feature | Admin | Operator | Viewer |
 |---------|:-----:|:--------:|:------:|
 | View nodes | ✅ | ✅ | ✅ |
-| Add and edit nodes | ✅ | ✅ | ❌ |
+| Add and edit nodes (including marking root devices) | ✅ | ✅ | ❌ |
+| Request a fresh installed-applications list (**Scan now**) | ✅ | ✅ | ❌ |
 | Delete nodes | ✅ | ❌ | ❌ |
 | View node groups | ✅ | ✅ | ✅ |
 | Create, edit, and delete node groups | ✅ | ✅ | ❌ |
 | View sites | ✅ | ✅ | ✅ |
-| Create, edit, and delete sites | ✅ | ✅ | ❌ |
+| Create, edit, and delete sites (including the site's collector choice) | ✅ | ✅ | ❌ |
 | View IPAM subnets and addresses | ✅ | ✅ | ✅ |
 | Manage IPAM (add/edit/scan subnets) | ✅ | ✅ | ❌ |
-| View the Facility tab (floor plans), read-only | ✅ | ✅ | ✅ |
+| View the Facility tab ([floor plans](../monitoring/facility-maps.md)), read-only | ✅ | ✅ | ✅ |
 | Upload floor plans and photos, edit facility layouts | ✅ | ✅ | ❌ |
 
 ### Collection & Deployment
@@ -72,6 +73,8 @@ Read-only access to monitoring data. Viewers can see dashboards, node status, al
 | Deploy collectors | ✅ | ✅ | ❌ |
 | View collector status | ✅ | ✅ | ✅ |
 | Manage collectors (assign nodes, delete) | ✅ | ❌ | ❌ |
+| Create, edit, and delete collector HA pairs | ✅ | ❌ | ❌ |
+| Change a collector's scan settings | ✅ | ❌ | ❌ |
 | Run discovery scans | ✅ | ✅ | ❌ |
 | Manage discovery jobs (create, schedule, delete) | ✅ | ✅ | ❌ |
 | View discovery results | ✅ | ✅ | ✅ |
@@ -93,6 +96,7 @@ Read-only access to monitoring data. Viewers can see dashboards, node status, al
 | View alerts | ✅ | ✅ | ✅ |
 | Acknowledge and escalate alerts | ✅ | ✅ | ❌ |
 | Mute alerts | ✅ | ✅ | ❌ |
+| Reset alerts | ✅ | ✅ | ❌ |
 | Fire test alerts | ✅ | ❌ | ❌ |
 | View alert configurations | ✅ | ✅ | ✅ |
 | Create, edit, and delete alert rules | ✅ | ✅ | ❌ |
@@ -112,6 +116,7 @@ Read-only access to monitoring data. Viewers can see dashboards, node status, al
 | Reveal enrollment token values | ✅ | ❌ | ❌ |
 | View registered components (agents/collectors) | ✅ | ✅ | ✅ |
 | Revoke component API keys | ✅ | ❌ | ❌ |
+| Rotate or cancel an agent's key rotation | ✅ | ❌ | ❌ |
 | Approve or reject remote collectors (and the agent installed with each) | ✅ | ❌ | ❌ |
 
 ### Administration

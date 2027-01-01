@@ -41,7 +41,7 @@ Stratora ships built-in templates for all six report types, grouped by reporting
 | **Site Health Summary** | 30 days | Monthly health review across the environment |
 | **Quarterly Site Health Review** | 90 days | Executive review and client presentations |
 
-All Site Health templates include every section listed under [Sections](#sections).
+All Site Health templates use the detailed layout and include every section listed under [Sections](#sections). To get the [monthly service report](./site-health-report.md#monthly-service-report), create a custom Site Health template with the **Monthly service report** layout.
 
 ### Disk Capacity
 
@@ -57,6 +57,8 @@ All Site Health templates include every section listed under [Sections](#section
 | **SSL Expiring (30 days)** | Next 30 days | Urgent renewals |
 | **SSL Expiring (60 days)** | Next 60 days | Planning window |
 | **SSL Expiring (90 days)** | Next 90 days | Long-lead inventory |
+
+The SSL Certificate report always shows the certificates expiring within 30 and within 90 days, and lists every certificate the HTTPS checks read, so a custom SSL template has no window to choose.
 
 ### Alert Intelligence
 
@@ -96,12 +98,26 @@ Navigate to **Reports** and click **New Template**.
 | Name | Yes | Display name for the template (e.g., "Client ABC Monthly Report") |
 | Description | No | Notes about the template's purpose or audience |
 | Report Type | Yes | The type of report to generate (Site Health, Disk Capacity, SSL Certificate Expiry, Alert Intelligence, Availability / SLA, or Top Offenders) |
+| Layout | Site Health only | **Detailed site health report** (choose sections) or **Monthly service report** (fixed layout, last 30 days) |
 | Site Scope | Yes | **All sites** or select specific sites to include |
-| Time Range | Yes | Reporting period — **7 days**, **30 days**, **90 days**, or **1 year** |
+| Time Range | Most types | The periods the report type offers (see below) |
+| Volumes | Disk Capacity only | **All volumes**, **Over 85% used or full within 30 days**, or **Over 95% used or full within 7 days** |
+| Trend history | Disk Capacity only | How many days of history the trend uses: **7**, **30** or **90** |
+
+| Report type | Time ranges offered |
+|-------------|---------------------|
+| Site Health (detailed) | 7 days, 30 days, 90 days, 1 year |
+| Site Health (monthly service report) | 30 days |
+| Alert Intelligence | 7 days, 30 days |
+| Availability / SLA | 30 days, 90 days |
+| Top Offenders | 24 hours, 7 days, 30 days |
+| SSL Certificate Expiry, Disk Capacity | No time range |
+
+Settings are checked when you save: a setting the report type does not offer is refused with the reason.
 
 ### Sections
 
-Choose which sections to include in the generated report. Each section adds specific analysis to the PDF:
+For the detailed Site Health layout, choose which sections to include in the generated report. Each section adds specific analysis to the PDF:
 
 | Section | Description |
 |---------|-------------|
@@ -127,6 +143,8 @@ Click on any **custom** template to open its detail view, then click **Edit** to
 
 You can change any field — name, description, scope, time range, and included sections. Changes apply to future report runs only; previously generated reports are not affected.
 
+A report saved by an earlier version with a setting that is now refused fails its next run with the reason. Edit the report and save it again.
+
 ---
 
 ## Deleting a Template
@@ -138,7 +156,7 @@ To delete a custom template:
 3. Confirm the deletion
 
 :::warning
-Deleting a template also removes its run history and any previously generated PDFs. Download any reports you need to keep before deleting.
+Deleting a template also removes its run history and its generated PDFs. Download any reports you need to keep before deleting.
 :::
 
 Built-in templates cannot be deleted.

@@ -29,7 +29,7 @@ graph TB
             AE["Alert Evaluator\n(10s cycle)"]
             EE["Escalation Engine"]
             NQ["Notification Queue"]
-            DS["Discovery Scanner\n(on-demand, gosnmp)"]
+            DS["Scan Planner\n(collector task queue)"]
         end
 
         subgraph LocalSvcs["Local Collector + Agent"]
@@ -48,7 +48,7 @@ graph TB
         FW["Firewalls\n(SNMP)"]
         NAS["NAS / Storage\n(SNMP)"]
         VMW["VMware vCenter\n(vSphere API)"]
-        WS["Windows Servers\n(Agent + WMI)"]
+        WS["Windows Servers\n(Stratora Agent)"]
     end
 
     Browser -->|"HTTPS :443"| NGINX
@@ -83,7 +83,7 @@ graph TB
 | Agent heartbeat | HTTPS POST | `/api/v1/agents/heartbeat/{node_id}` | 10s | `X-API-Key` |
 | Metric ingest | HTTPS POST | `/api/v1/ingest/influx` (InfluxDB line protocol) | 10s flush | `X-API-Key` |
 | Component enrollment | HTTPS POST | `/api/v1/components/register` | Once (at install) | Enrollment token |
-| Discovery scans | Internal (server goroutine) | N/A | On demand | N/A |
+| Collector tasks (network scans) | HTTPS POST | `/api/v1/remote-collectors/{id}/tasks/*` (claim, progress, results, complete, credentials) | Offered on the config poll; on demand | `X-API-Key` |
 | Frontend API | HTTPS | `/api/v1/*` | On demand | Session cookie |
 | PromQL queries | Internal HTTP | VictoriaMetrics `:8428/api/v1/query*` | On demand | N/A (localhost) |
 
@@ -199,7 +199,7 @@ sequenceDiagram
 | `StratoraCollector` | collector.exe | Manages collector Telegraf lifecycle | Server + remote collectors |
 | `stratora-collector-telegraf` | telegraf.exe | SNMP/ICMP/vSphere polling | Server + remote collectors |
 | `StratoraAgent` | stratora-agent.exe | Manages agent Telegraf lifecycle | All monitored Windows servers |
-| `stratora-agent-telegraf` | telegraf.exe | Local system metrics (WMI) | All monitored Windows servers |
+| `stratora-agent-telegraf` | telegraf.exe | Local system metrics (performance counters) | All monitored Windows servers |
 
 ---
 
@@ -228,23 +228,23 @@ sequenceDiagram
 | Critical | Node reachable, metric threshold critical | Alert evaluator | Critical-level metric alert active |
 | Offline | Node unreachable — detected in ~30s by Node Unreachable (agent nodes: Agent Heartbeat Lost, ~60s) | Alert evaluator | Reachability alert (node_unreachable, agent_heartbeat) |
 | Maintenance | Planned maintenance window | Admin | Manual or scheduled |
+| Stabilizing | Node recovering; its state has not settled yet | Alert evaluator | After a status change, until it holds |
+| No data | No fresh data for the node now, for example because its collector is not delivering | Alert evaluator | Shown instead of the last stored status; Maintenance and Stabilizing win over it |
 
 ---
 
 ## Discovery Scans
 
-Discovery scans run **server-side only** as goroutines using the `gosnmp` library. The scan pipeline:
+Every network scan (discovery and IPAM) runs as a **collector task**. The server plans the scan and never scans by itself: the server's own collector or a remote collector does the work.
 
-1. Admin creates a discovery job (target CIDR, SNMP community, scan options)
-2. Server spawns a background goroutine (`runScan`)
-3. Phase 1: ICMP/TCP ping sweep (optional)
-4. Phase 2: SNMP probe — queries sysDescr, sysObjectID, sysName, sysLocation, sysContact
-5. Phase 3: Template fingerprinting — matches sysObjectID against `device_template_fingerprints`
-6. Phase 4: DNS lookup (optional)
-7. Results stored in `discovered_devices` table
-8. Admin imports discovered devices into monitoring (auto-assigns first approved collector)
+1. An operator creates a discovery job (target ranges, credentials, scan options), or a schedule starts one.
+2. The server picks the collector for each target: the collector of the site being scanned (an HA pair's active member, so scans follow a failover), the server's own collector, or a collector chosen by hand. There is no fallback to the server's collector when a site's collector cannot scan.
+3. The collector learns of queued work on its next config poll (every 10 seconds), claims it over HTTPS and fetches only the credentials that task needs. Each credential handed to a task is audited.
+4. The collector runs the scan phases: ICMP/TCP ping sweep, SNMP probe (sysDescr, sysObjectID, sysName, sysLocation, sysContact), DNS lookup and HTTP banners, within its own rate limit.
+5. It posts the results back in chunks. The server fingerprints each device and stores it with the collector it was scanned from.
+6. An operator imports discovered devices. They are placed under the collector that scanned them.
 
-**Limitation:** Discovery scans run only from the central Server. Subnets reachable only from a remote Collector's network can't be scanned; add those devices by hand.
+Each collector has its own **Scans** settings (on or off, rate, the networks it may scan). A collector too old to run scans says so in its details. Adding a single node with a credential probe still runs the probe from the server's own collector only.
 
 ---
 
@@ -271,7 +271,7 @@ All metrics flow through the **authenticated backend ingest proxy**. VictoriaMet
 | `collector_configs` | Cached generated Telegraf configs per collector (hash-based) |
 | `alerts` | Active and historical alerts with state tracking |
 | `alert_definitions` | Built-in and custom alert rules with PromQL conditions |
-| `credentials` | SNMP communities, WMI credentials (AES-256-GCM encrypted) |
+| `credentials` | Monitoring credentials such as SNMP communities and API passwords (AES-256-GCM encrypted) |
 | `device_templates` | Telegraf config templates per device type |
 | `device_template_fingerprints` | sysObjectID patterns for auto-detection during discovery |
 | `discovery_jobs` | Discovery scan jobs (target CIDR, status, results count) |
@@ -308,9 +308,12 @@ All metrics flow through the **authenticated backend ingest proxy**. VictoriaMet
 All components on one machine. Suitable for small environments (< 100 nodes), development, and proof of concept.
 
 ### Distributed Collectors
-Backend centralized, collectors deployed at remote sites. Suitable for multi-site deployments, IT/OT network segmentation, and scale-out metric collection.
+Backend centralized, collectors deployed at remote sites. Suitable for multi-site deployments, IT/OT network segmentation, and scale-out metric collection. Network scans for a site run on that site's collector, so subnets that only a remote collector can reach can be scanned.
 
-### High availability
+### Collector HA pairs
+Two approved remote collectors can form an **HA pair**: one preferred, one standby. A site on a pair runs on the preferred collector and moves to the standby when the preferred one is offline for 3 minutes, never to the server's collector, and moves back once the preferred collector has stayed back online. A site on a single collector moves to the server's collector, or stays on its own collector, as its settings say.
+
+### Server high availability
 The Stratora server runs on a single machine: one backend, one bundled PostgreSQL database and one single-node VictoriaMetrics metric store. Clustering and high availability of the server are not supported. There is no standby server.
 
 ---
@@ -324,5 +327,5 @@ The Stratora server runs on a single machine: one backend, one bundled PostgreSQ
 | Metrics DB | VictoriaMetrics | PromQL, compression, performance |
 | Metadata DB | PostgreSQL | Reliability, JSONB support, migrations |
 | Collection | Telegraf | Plugin ecosystem, SNMP support, stability |
-| Reverse Proxy | NGINX | TLS termination, static file serving |
+| Reverse Proxy | NGINX | TLS termination, static file serving, HTTP/2 for browsers, IPv4 and IPv6 |
 | Visualization | React Flow, Recharts | Topology maps, charts |

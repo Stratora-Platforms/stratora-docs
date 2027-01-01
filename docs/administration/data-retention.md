@@ -7,23 +7,97 @@ title: Data Retention
 
 ![Data Retention settings — metric retention period, query inaccessibility, and forced-compaction controls](/img/administration/data-retention.png)
 
-Stratora stores time-series metric data in [VictoriaMetrics](https://victoriametrics.com/). The **data retention** settings control how long this data is kept — balancing storage costs, query performance, and compliance requirements.
+One retention value, set on this page, decides how long Stratora keeps its history: the metrics in [VictoriaMetrics](https://victoriametrics.com/) and every other kind of history listed below. Entries older than it are deleted automatically.
 
-The same retention period also applies to the [audit log](./audit-logs.md): audit entries older than it are deleted once a day.
+---
+
+## What the Retention Value Removes
+
+Entries older than the retention period are deleted from:
+
+| History | What it is | When it counts from |
+|---------|------------|---------------------|
+| **Metrics** | Time-series data behind dashboards, the node Performance view, charts and reports | When the value was collected |
+| **Audit log** | The [audit log](./audit-logs.md) | When the action happened |
+| **Alert events** | Each alert firing, being acknowledged, muted, reset and resolving (shown in the Incident Timeline and alert details) | When the event happened |
+| **Closed alerts** | Alerts that are no longer open, with their notification history | When the alert closed |
+| **Notification history** | Every email, SMS, webhook and other notification sent | When it was sent (for a notification of a closed alert, when that alert closed) |
+| **Maintenance history** | Finished maintenance windows | When the window ended |
+| **Maintenance occurrences** | The record of each run of a recurring maintenance window | When the occurrence ended |
+| **Home health trends** | The overall health history on Home | When it was recorded |
+| **Site availability history** | The site health history behind site availability and report uptime figures | When it was recorded |
+| **Node availability history** | Each node's recorded health history | When it was recorded |
+| **Generated reports** | Report runs and their PDFs | When the report was generated |
+| **Proxmox task history** | Tasks read from Proxmox VE hosts | When Proxmox last listed it |
+| **Collector task history** | Finished collector tasks, such as discovery scans | When the task finished |
+| **Service log files** | The Stratora server's own log files | When the file was last written |
+| **Collector and agent logs** | Log files on collector and Windows agent hosts | When the file was last written |
+
+Never deleted by retention:
+
+- open alerts and their notification history;
+- maintenance windows that are still in progress;
+- the latest run of each scheduled report (it records that this period's report was sent);
+- a log file that a service still has open.
+
+The Linux agent writes its log to the system journal and the Windows agent's Telegraf writes to the Windows Event Log. The operating system keeps those by its own settings.
+
+Shortening the retention period removes older entries from all of these.
 
 ---
 
 ## How Retention Works
 
-Data retention operates at the VictoriaMetrics storage layer using its native `-retentionPeriod` parameter. When you change the retention period:
+Metrics and the other history are removed in different ways.
 
-1. **Immediate query inaccessibility** — data older than the new retention period becomes non-queryable as soon as the change takes effect, that is, once VictoriaMetrics has started with the new retention (see [Changing the Retention Period](#changing-the-retention-period)). Dashboards, reports, and API queries will no longer return data outside the retention window.
-2. **Async disk cleanup** — physical deletion from disk happens during VictoriaMetrics' background compaction cycles. This is eventual, not instantaneous.
-3. **Optional forced compaction** — you can trigger an immediate compaction to accelerate disk reclamation.
+**Metrics.** VictoriaMetrics enforces the retention itself:
+
+1. **Query inaccessibility.** Data older than the retention period stops being queryable as soon as VictoriaMetrics runs with the new retention. Dashboards, reports and API queries no longer return it.
+2. **Disk cleanup.** Physical deletion from disk happens during VictoriaMetrics' background compaction. This is eventual, not instantaneous.
+3. **Optional forced compaction.** You can start a compaction to reclaim disk space sooner (see [Force Compaction](#force-compaction)).
+
+**Everything else.** One daily purge on the Stratora server deletes old entries from every other kind of history. It runs when the server starts and then once a day, using the database's clock. A large purge is done in batches and continues every hour until it is done. Generated reports are deleted a limited number each day, so a long report history is removed over a few days.
+
+**Collector and agent logs.** The server sends the retention value to each collector and agent. Once a day each one deletes its own log files that are older than that. Size-based log rolling still applies as a ceiling.
 
 :::info
-The query inaccessibility is deterministic and provable — once the new retention period is active, no query can access data outside it. This is important for compliance scenarios where you need to demonstrate that data is no longer accessible after a defined period.
+The purge never deletes anything while the server's clock check says the time is implausible, or before that check has run after a start (a few minutes). While it holds, the server also sends no retention value to collectors and agents, so they delete nothing either.
 :::
+
+---
+
+## What It Applies To
+
+The **What It Applies To** list on the Data Retention page shows each kind of history from the table above with:
+
+- how long it is kept and which setting decides it;
+- whether that is in effect;
+- the oldest entry kept;
+- the last purge.
+
+| State | Meaning |
+|-------|---------|
+| **In effect** | The saved value is applied: nothing older than it is kept. |
+| **Pending** | The value is saved but not applied yet, for example "The next daily purge applies the saved value", or the purge is waiting for the server clock check after a start. |
+| **Not in effect** | Entries older than the value are still kept, or no purge has run in the last day. |
+| **Purge failed** | The last purge failed. |
+| **Not confirmed** | Stratora could not confirm the state, for example because the purge was skipped while the server clock is in doubt, or the record could not be read. |
+
+A line under a row says why it is not simply in effect, for example "Purge skipped: the server clock is in doubt." or "Large purge in progress: … removed so far; it goes on every hour until done."
+
+**Collector and agent hosts** opens a list of each collector and agent host with its own report: **Applied**, **Pending**, **Failed**, **Not reported**, **Older version** (a collector or agent from before 2.6.0, which keeps its log files until it is upgraded) or **System journal (kept by the OS)**.
+
+The **Metrics** row also shows whether the running metrics database uses the saved retention:
+
+| Metrics database state | Meaning |
+|------------------------|---------|
+| **In effect** | VictoriaMetrics runs with the saved retention. |
+| **Waiting for a restart** | The restart that applies it is on its way. |
+| **Not in effect** | The restart did not happen, with the reason. |
+| **Not confirmed** | The running retention could not be read. |
+| **Not applied** | The policy was never saved on this server; VictoriaMetrics keeps the retention the installer set. |
+
+The page reads the retention the running VictoriaMetrics actually uses. It never shows a retention as in effect from the configuration alone.
 
 ---
 
@@ -48,24 +122,20 @@ The minimum retention period is **30 days**. The maximum is **3,650 days** (10 y
 
 ### Changing the Retention Period
 
-1. Select a compliance preset or enter a custom number of days
-2. Click **Save**
-3. Stratora saves the policy and writes the new retention into the VictoriaMetrics (metric store) service configuration
+1. Select a compliance preset or enter a custom number of days.
+2. Click **Save Changes**.
 
-VictoriaMetrics applies the new metric retention when it starts. On a standard Stratora server, other Stratora services (the backend and the web server) depend on the StratoraVictoriaMetrics service, so the page does not restart it: restarting it would stop the backend that runs the save. The page then says **Saved — takes effect the next time VictoriaMetrics starts.** The new retention takes effect the next time the metric store starts, for example after a server restart.
+If the new value is shorter, the page first says which history a save deletes ("Saving deletes … older than N days").
 
-To apply it now, the page shows the PowerShell commands to run, with a **Copy** button. Run them in PowerShell opened with **Run as administrator** on the Stratora server. They restart StratoraVictoriaMetrics and the services that depend on it, so metric collection and the web interface pause briefly.
+Saving restarts the metrics database (VictoriaMetrics) together with the Stratora services that depend on it, so the new retention takes effect. The web interface is unavailable for about a minute while it restarts. The page then shows whether the new retention is in effect, still waiting for the restart, or not in effect. The restart writes its own log, `logs\vm-restart-task.log` in the install folder.
 
-Where no running Stratora service depends on VictoriaMetrics, the page restarts it right away and the new retention takes effect within seconds.
+- A restart never starts while an install or upgrade is running. It waits for it to finish; if it is still running after an hour, nothing is restarted and the page says so.
+- A second save while a restart is on its way joins that restart, which applies the newest value.
+- When the server starts and VictoriaMetrics does not have the saved retention (for example after a reinstall over kept data), Stratora applies it with a restart, up to three times for each saved value. The page says when no more attempts are made.
 
-**Current Status** shows the retention VictoriaMetrics is configured with when it differs from the saved policy, for example on a server upgraded from an earlier version whose page was never saved.
+The other history follows the new value at the next daily purge.
 
-### The audit log follows this value
-
-The value on this page also sets how long the [audit log](./audit-logs.md#retention) is kept. Audit entries older than it are deleted at the next daily cleanup.
-
-- If a save would delete audit entries that the audit log keeps today (because the new value is shorter), the page warns which entries go before you save.
-- On a server upgraded to 2.5.3 from an earlier version, the audit log keeps at least 90 days until you next save this page, and the page says so. Earlier versions always kept 90 days of audit log.
+- On a server upgraded to 2.5.3 or later from an earlier version, the audit log keeps at least 90 days until you next save this page, and the page says so. Earlier versions always kept 90 days of audit log.
 
 ---
 
@@ -77,12 +147,10 @@ Without forced compaction, VictoriaMetrics will eventually clean up old data dur
 
 ### How It Works
 
-1. When saving a shorter retention period, check the **Purge immediately** option
-2. Stratora waits for VictoriaMetrics to become healthy after its restart
-3. A force-merge request is sent to VictoriaMetrics
-4. The compaction runs in the background — this may take some time depending on data volume
-
-The forced compaction runs only when the page restarted VictoriaMetrics. When the save only takes effect at the next start (the usual case on a standard server), no compaction is triggered: the page says so, and data outside the new retention window stops being queryable once VictoriaMetrics starts and is removed during its background compaction.
+1. When saving a shorter retention period, check **Purge historical data immediately**.
+2. Stratora waits until VictoriaMetrics runs with the new retention.
+3. A force-merge request is sent to VictoriaMetrics.
+4. The compaction runs in the background. It may take several minutes, depending on data volume.
 
 The compaction status is shown on the data retention page:
 

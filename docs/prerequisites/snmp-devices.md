@@ -21,6 +21,11 @@ At discovery time, Stratora queries the standard system objects on each candidat
 
 At runtime, the matched template determines which MIB objects Stratora polls — typically standard MIB-II interface and system tables plus vendor-specific MIBs for that device family.
 
+If your device restricts SNMP to a view, include the interface objects Stratora reads. Besides the interface names, status and counters, every template that polls interface status also reads:
+
+- `ifPhysAddress` (each interface's MAC address) and `ifLastChange` (when its status last changed);
+- `ifInDiscards` and `ifOutDiscards` (interface discards), on the templates that collect them.
+
 Stratora does **not** use SNMP-SET in this release — every credential needed is read-only. Stratora also does **not** receive SNMP traps in this release; monitoring is poll-only.
 
 ## Device-side ACL configuration

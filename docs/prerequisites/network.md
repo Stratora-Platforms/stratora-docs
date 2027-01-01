@@ -23,6 +23,8 @@ Stratora's network requirements are intentionally narrow. Most environments will
 | Operators, Agents, Collectors | Stratora Server | 443 / TCP (HTTPS) | All UI traffic, agent enrollment and heartbeat, collector config pulls and metric ingest |
 | Internet (only during cert issuance) | Stratora Server | 80 / TCP (HTTP) | Optional — required only if you use HTTP-01 certificate issuance during initial setup |
 
+The web server answers on the server's IPv4 and IPv6 addresses. The Stratora firewall rules for ports 80 and 443 cover both. If your network reaches the server over a routed IPv6 address while IPv4 sits behind NAT, check that your firewall treats inbound IPv6 to the server as it does IPv4.
+
 Stratora's internal services (the backend API, the time-series database, and PostgreSQL) all bind to loopback only and are not exposed to the network. You do not need to open any other inbound port to the Server.
 
 ### Agent → Server
@@ -48,6 +50,11 @@ Agents are push-only. They never listen for inbound traffic. They also do not ho
 | Collector | vCenter or ESXi host | 443 / TCP (HTTPS) | vSphere API |
 | Collector | Proxmox VE host | 8006 / TCP (HTTPS) | Proxmox VE API |
 | Collector | HTTP / HTTPS endpoint | 80 / TCP or 443 / TCP | Endpoint monitoring |
+| Collector | Hosts in a scanned range | ICMP, the TCP ports of the port scan, 161 / UDP, HTTP / HTTPS | [Network discovery](/docs/collection/discovery) and IPAM scans |
+
+### Where network scans come from
+
+Network scans (discovery and IPAM) run on a collector, never in the Stratora server process: on the server's own collector, or on the collector of the site being scanned. Scan traffic therefore leaves from that collector's address. Allow it on the device and network firewalls between that collector and the scanned range, as you do for polling. Nothing connects in to a collector.
 
 ## What Stratora does not do
 

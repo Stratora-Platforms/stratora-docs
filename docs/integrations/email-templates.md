@@ -84,7 +84,7 @@ Use Go template syntax (`{{.VariableName}}`) in both subject and body templates.
 | `{{.PrimaryColorDark}}` | Darkened brand color hex |
 | `{{.LogoHTML}}` | Pre-rendered `<img>` tag with your logo |
 | `{{.FooterText}}` | Footer message text |
-| `{{.StratoraURL}}` | Base URL for "View in Stratora" links |
+| `{{.StratoraURL}}` | The server address, for "View in Stratora" links |
 
 ### Conditional Rendering
 
@@ -119,7 +119,9 @@ The subject line uses plain-text rendering (no HTML escaping). The body uses HTM
 
 ### Resetting to Default
 
-Click **Reset to Default** to restore a template to its original built-in content. This replaces both the subject and body with the factory defaults.
+Click **Reset to Default** to restore a template to the template a fresh install has. This replaces both the subject and body. The **Default** badge shows only while a template equals the shipped default.
+
+Saving an empty body is refused. A template whose body or subject is empty sends the shipped default instead, and its card says so.
 
 ---
 
@@ -133,11 +135,12 @@ Customize the look and feel of all email templates from the **Email Branding** s
 | **Primary Color** | Brand color used in headers and buttons. Choose from presets or enter a custom hex value. |
 | **Company Name** | Your organization name displayed in the email header |
 | **Footer Text** | Custom text shown at the bottom of every email |
-| **Stratora Base URL** | The URL used for "View in Stratora" buttons (set this to your server's external URL) |
 
-:::tip
-Set the **Stratora Base URL** to your server's public-facing address so that "View in Stratora" buttons in emails link correctly. For example: `https://stratora.example.com`
-:::
+### Link Address
+
+Links in emails ("View in Stratora", acknowledge and escalate) use the server address from the setup wizard's **Server** step, for example `https://monitor.halden.example`. The page shows it as **Link address**. Every link reads the address when the email is sent, so a change applies at once, with no restart.
+
+While no server address is set, emails leave their links out, and the page says why. To set or change the address, run the setup wizard's Server step again (**Home → Setup wizard**).
 
 ---
 

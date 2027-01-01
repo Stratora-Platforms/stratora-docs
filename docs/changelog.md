@@ -216,7 +216,7 @@ These are fixed in 2.5.3.
 - Failed Let's Encrypt renewals back off instead of retrying at once.
 
 #### Data retention
-- Changing data retention now changes how long metrics are kept.
+- Changing data retention now changes how long metrics are kept. On a standard installation the new value takes effect the next time VictoriaMetrics, the metric store, starts; when you save, the Data Retention page shows the commands to restart it now.
 - New installations keep 365 days of metrics, matching the page's default.
 
 #### Web interface

@@ -10,7 +10,7 @@ This page takes you through an in-place upgrade of an existing Stratora deployme
 
 In short:
 
-1. [Before you upgrade](#before-you-upgrade): check your versions and the upgrade path, take a snapshot of each machine, and plan for a short monitoring gap. For an upgrade to 2.5.3, also read [What changes when you upgrade to 2.5.3](#what-changes-when-you-upgrade-to-253).
+1. [Before you upgrade](#before-you-upgrade): check your versions and the upgrade path, take a snapshot of each machine, and plan for a short monitoring gap. For an upgrade to 2.6.0, also read [What changes when you upgrade to 2.6.0](#what-changes-when-you-upgrade-to-260), and from 2.5.2 also [What changes when you upgrade to 2.5.3](#what-changes-when-you-upgrade-to-253).
 2. [Upgrade the server](#upgrade-the-server).
 3. Right after that, [upgrade every collector](#upgrade-the-collectors) and [every agent](#upgrade-the-agents).
 4. [After the upgrade](#after-the-upgrade): confirm that nothing is left on an older version, then commit or delete the snapshots.
@@ -33,7 +33,7 @@ The server installer carries the collector and agent installers for the same rel
 
 ### Check the supported upgrade path
 
-A release supports a direct upgrade from the two full releases before it (n-2); pre-releases don't count. Starting with 2.5.3, each release's notes name those two versions under **Supported upgrade paths**. Stratora 2.5.3 upgrades directly from **2.5.2** and **2.5.1**. If your server is older, upgrade in steps: first to a release that supports a direct upgrade from your version, then onward, until you reach the release you want. All releases are on the [Stratora releases page](https://github.com/Stratora-Platforms/stratora-releases/releases).
+A release supports a direct upgrade from the two full releases before it (n-2); pre-releases don't count. Starting with 2.5.3, each release's notes name those two versions under **Supported upgrade paths**. Stratora 2.6.0 upgrades directly from **2.5.3** and **2.5.2**; Stratora 2.5.3 upgrades directly from **2.5.2** and **2.5.1**. If your server is older, upgrade in steps: first to a release that supports a direct upgrade from your version, then onward, until you reach the release you want. All releases are on the [Stratora releases page](https://github.com/Stratora-Platforms/stratora-releases/releases).
 
 At every step, upgrade the server first and then its collectors and agents, as described below.
 
@@ -74,7 +74,7 @@ From 2.5.3, a queue entry no longer keeps the webhook address once it has finish
 
 While the server upgrades, its backend, web server and database are stopped. During that time the web interface is not available, no new data is stored, and no alerts or notifications go out. Collectors buffer a limited amount of data while the server is unavailable. Each collector and agent upgrade also pauses collection on that machine for a moment. Run the upgrade in a maintenance window.
 
-How long the 2.5.3 server upgrade takes:
+How long the 2.5.3 server upgrade took in our testing:
 
 - A normal server upgrade takes about 4-7 minutes until all services run.
 - On a server whose database has very many tables, it takes longer: up to about 15 minutes in our testing (a database with about 41,000 tables, indexes and sequences). Let the upgrade finish.
@@ -94,6 +94,70 @@ Collectors and agents that are not upgraded yet keep working with the upgraded s
 **Never upgrade a collector or agent before its server.** From 2.5.3, collectors and agents verify the server through its server trust key. An upgraded collector or agent learns that key from a 2.5.3 server on its first start, and until it has, it sends nothing and keeps its Telegraf service stopped. With a server that is still on 2.5.2 or older, it would stay that way.
 
 After the server upgrade, each administrator first sees the [post-upgrade check page](#the-post-upgrade-check-page). Then, if any collector or agent has reported an older version than the server ships, Stratora shows the [Collector and agent updates available](#collector-and-agent-updates-available) reminder, with how many there are and links to the **Collectors** and **Nodes** pages filtered to them (`/collectors?version=outdated`, `/nodes?version=outdated`). You can open the reminder again at any time from **About**. On both pages, an **Out of date** badge marks each one, and the version filter lists only those.
+
+---
+
+## What changes when you upgrade to 2.6.0
+
+Read this before you upgrade a 2.5.2 or 2.5.3 deployment to 2.6.0. Upgrading from 2.5.2 also brings every change in [What changes when you upgrade to 2.5.3](#what-changes-when-you-upgrade-to-253).
+
+### Upgrade order
+
+As always: **upgrade the server first, then every collector and agent right away.** Some 2.6.0 features need 2.6.0 collectors and agents:
+
+- **Network scans from remote collectors** need 2.6.0 collectors. A collector that is too old shows "Needs upgrade: this collector is too old to run scans" in its details.
+- **Agent key rotation** needs 2.6.0 agents. An older agent keeps its current key, and the rotation stays pending until the agent is upgraded.
+- **Collector and agent log retention**: collectors and Windows agents from before 2.6.0 keep their log files until they are upgraded.
+
+### History follows Data Retention
+
+Closed alerts, notification history, maintenance history, maintenance occurrences, generated reports, Proxmox and collector task history, site availability history and the server's log files now follow **Administration → Data Retention** (365 days unless you changed it). Until now some of these were kept indefinitely or by their own rules.
+
+**At the first purge after the upgrade, which runs when the server starts, entries older than the set retention are deleted.** Generated reports go from about an hour after the start, a limited number each day. Each upgraded collector and Windows agent deletes its log files older than the set retention at its first check-in. **To keep more, raise the retention on the Data Retention page before you upgrade.** The Data Retention page lists every kind of history with what is in effect. See [Data Retention](./data-retention.md).
+
+Generated reports no longer have their own retention setting under **Settings**. Saving the Data Retention page now restarts the metrics database for you, so a new metric retention takes effect at once; the web interface is unavailable for about a minute while it restarts.
+
+### Site Unreachable is off on upgraded installs
+
+The new **Site Unreachable** alert, which sends one notification for a whole-site outage instead of one per device, is on for new installs and **off on upgraded installs** until an administrator enables it under **Alerting → Alert Configurations**. It has no escalation team out of the box.
+
+### Collector Failover now raises alerts
+
+The **Collector Failover** alert used to produce nothing. It is now active on every install, upgraded ones included. On an upgraded install it has no escalation team, so the alert appears in Stratora but notifies nobody. Assign an escalation team to it under **Alert Configurations** to be notified, or disable it there.
+
+### Site collector choice
+
+Each site now has one **Collector** choice: a single collector or an HA pair of collectors. It replaces the **Preferred collector** and **Fail over to the server's collector** settings. A site on a single collector chooses what happens **If it goes offline**: **Move to the server's collector** (the default) or **Stay on this collector**. See [Sites](../infrastructure/sites.md).
+
+### Scheduled scans stay on the server's collector
+
+Every network scan now runs on a collector: the server's own collector, or a site's collector. Each scheduled discovery scan that existed before the upgrade is pinned to the server's collector, so it keeps scanning from where it did. The scan shows **From:** with the collector, and **Use automatic** lets the next run pick its collector by itself.
+
+### Report figures can change
+
+Availability is now calculated one way everywhere: only an offline site counts as down, time with no monitoring data is left out, and every figure shows its coverage. Regenerating a report for a period you already reported on can give a different result from the PDF you sent before, usually higher uptime. Outages recorded before the upgrade are labelled as recorded under the previous rule. See the [Metrics Reference](../monitoring/reports/metrics-reference.md).
+
+**Check your scheduled reports.** In earlier versions, turning a report's schedule off did not always work. On the **Reports** page, the Schedule column shows **Manual** for reports that are not scheduled. Edit any report that still shows a schedule you don't want, untick the schedule and save.
+
+### Topology map link colours
+
+On existing maps, a link bound to an interface that was gray or had no colour becomes green. A red or amber link becomes green if it is bound and gray if it is not. Every other colour is kept.
+
+### Email links use the server address
+
+The **Stratora Base URL** field on the Email Templates page is gone. Email links now use the server address from the setup wizard's **Server** step. If you set Stratora Base URL but never completed the wizard's Server step, emails have no **View** link until you run the Server step again (**Home → Setup wizard**). If you use Twilio SMS replies and change the server address, update the webhook URL in the Twilio console. See [Email Templates](../integrations/email-templates.md).
+
+### Health check status
+
+`/health` now reports `starting` until the server's first complete alert evaluation after a start, then `healthy`, `degraded` or `failed_to_start`. A monitor that reads only the HTTP code still sees 503 when the server cannot run. See [Verification](../prerequisites/verification.md).
+
+### Uninstalling removes the agent's stored key
+
+From 2.6.0, a plain uninstall of the Windows agent, or of a remote collector with its bundled agent, deletes the agent's enrolled API key from the host. An upgrade keeps it. **To reinstall an agent on the same machine after an uninstall, create a new enrollment token that allows replacing an existing component.**
+
+### Uninstalling the server asks about its data
+
+Uninstall from **Apps & features** now opens the Stratora Server setup. Choose **Remove**; a page with a **Remove all Stratora data (database, metrics, certificates, keys)** checkbox follows, unchecked by default. Left unchecked, the data is kept as before. A silent uninstall keeps the data unless `STRATORA_PURGE=1` is given. The server now writes its own **Apps & features** entry; tools that run its uninstall silently must use its `QuietUninstallString`, or `msiexec /x <product> /qn`. See [Server installation](../installation/server.md).
 
 ---
 
@@ -134,6 +198,8 @@ The audit log now follows **Administration → Data Retention**. An upgraded ser
 ### Metric retention
 
 The upgrade keeps how long VictoriaMetrics, the metric store, keeps metrics. On a server installed with an earlier version whose **Data Retention** page was never saved, that is the earlier default of 12 months, which VictoriaMetrics counts as 372 days, while the page's own default is 365 days. The **Data Retention** page then shows the 372 days under **Current Status** and warns that saving reduces retention. Saving 365 days removes at most the 7 oldest days of metrics (those 366 to 372 days old). New 2.5.3 installations start at 365 days. See [Data Retention](./data-retention.md).
+
+A server upgraded through 2.5.2 or earlier may also run at 12 months when its **Data Retention** page *was* saved before the upgrade: those versions' upgrades set metric retention back to 12 months. **Current Status** then shows the retention VictoriaMetrics is running with. To apply your value, save the **Data Retention** page again and restart VictoriaMetrics with the commands the page shows (or restart the server).
 
 ### Route 53 DNS validation and the owner of C:\
 
